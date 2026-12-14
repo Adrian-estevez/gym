@@ -49,7 +49,7 @@ async function callAnthropic(key: string, system: string, msgs: any[], max: numb
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Si un modelo está saturado (429/500/503), prueba con el siguiente.
-const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest')
+const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-flash-latest')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 const START = () => Date.now();
@@ -58,7 +58,7 @@ async function callGemini(key: string, system: string, msgs: any[], json: boolea
   const tried: string[] = [];
   const t0 = START();
   for (let i = 0; i < GEMINI_MODELS.length; i++) {
-    const left = 110000 - (Date.now() - t0);   // margen bajo el límite de Supabase
+    const left = 120000 - (Date.now() - t0);   // margen bajo el límite de Supabase
     if (left < 8000) break;
     try { return await callGeminiModel(GEMINI_MODELS[i], key, system, msgs, json, Math.min(55000, left)); }
     catch (e: any) {
@@ -84,7 +84,8 @@ async function callGemini(key: string, system: string, msgs: any[], json: boolea
 }
 
 async function callGeminiModel(model: string, key: string, system: string, msgs: any[], json: boolean, timeoutMs: number) {
-  const thinking = /2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+  // Flash-Lite piensa lo mínimo por defecto; a 3.5 Flash le pedimos poco "pensamiento" para que sea rápido.
+  const thinking = model === 'gemini-3.5-flash' ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
   let r: Response;
   try {
   r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
