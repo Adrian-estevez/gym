@@ -31,8 +31,30 @@ async function callAnthropic(key: string, system: string, msgs: any[], max: numb
   return (d.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Si un modelo está saturado (429/500/503), prueba con el siguiente.
+const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+
 async function callGemini(key: string, system: string, msgs: any[], json: boolean) {
-  const model = Deno.env.get('AI_MODEL_GEMINI') || 'gemini-flash-latest';
+  let last: any = null;
+  for (let i = 0; i < GEMINI_MODELS.length; i++) {
+    try { return await callGeminiModel(GEMINI_MODELS[i], key, system, msgs, json); }
+    catch (e: any) {
+      last = e;
+      const busy = [429, 500, 503, 504].includes(e?.status) || /overload|high demand|unavailable|exhausted/i.test(e?.message || '');
+      const gone = e?.status === 404 || /not found|not supported/i.test(e?.message || '');
+      if (!busy && !gone) throw e;
+      if (busy) await sleep(800 * (i + 1));
+    }
+  }
+  if (last && ([429, 500, 503, 504].includes(last.status) || /high demand|overload/i.test(last.message || ''))) {
+    throw { status: 503, message: 'Gemini está saturado ahora mismo. Espera un minuto y pulsa Reintentar.' };
+  }
+  throw last || { status: 502, message: 'No se pudo contactar con Gemini' };
+}
+
+async function callGeminiModel(model: string, key: string, system: string, msgs: any[], json: boolean) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
@@ -114,6 +136,6 @@ Deno.serve(async (req) => {
   } catch (e: any) {
     const bad = e?.status === 400 || e?.status === 401 || e?.status === 403;
     const msg = own && bad ? 'Tu clave de IA no es válida o no tiene permisos. Revísala en Perfil.' : e?.message || 'No se pudo contactar con el proveedor de IA';
-    return j({ error: msg }, e?.status === 429 ? 429 : 502);
+    return j({ error: msg }, e?.status === 429 ? 429 : e?.status === 503 ? 503 : 502);
   }
 });

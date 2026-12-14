@@ -448,8 +448,9 @@ function makeLocalAi(){
 async function aiFetch(body,signal){
  const C=window.MIGYM_CONFIG;const {data}=await sb.auth.getSession();const tk=data.session&&data.session.access_token;
  if(!tk)throw{code:'auth',message:'Tu sesión ha caducado. Vuelve a iniciar sesión.'};
- const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/functions/v1/ai',{method:'POST',signal,headers:{Authorization:'Bearer '+tk,apikey:C.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/functions/v1/ai',{method:'POST',signal,headers:{Authorization:'Bearer '+tk,apikey:C.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify((({__retry,...b})=>b)(body))});
  const d=await r.json().catch(()=>({}));
+ if(!r.ok&&[502,503,504].includes(r.status)&&!body.__retry&&!(signal&&signal.aborted)){await new Promise(z=>setTimeout(z,2500));return aiFetch({...body,__retry:1},signal)}
  if(!r.ok){if(d.code==='no_access'||d.code==='quota')setTimeout(checkAi,0);throw{code:r.status===429?'rate_limited':'server',message:d.error||d.message||('HTTP '+r.status)}}
  return d;
 }
