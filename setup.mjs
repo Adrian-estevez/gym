@@ -63,19 +63,20 @@ async function sb(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-let orgs;
-try { orgs = await sb('/organizations'); } catch (e) { fail(e.status === 401 ? 'El token de Supabase no es válido.' : `No pude conectar con Supabase: ${e.message}`); }
-if (!orgs.length) fail('Tu cuenta de Supabase no tiene ninguna organización. Entra en supabase.com y crea una.');
+let projects;
+try { projects = await sb('/projects'); } catch (e) { fail(e.status === 401 ? 'El token de Supabase no es válido.' : `No pude conectar con Supabase: ${e.message}`); }
 console.log(c.ok('Token correcto'));
 
 console.log(c.step('2/6 · Proyecto'));
-const projects = await sb('/projects');
 let project = projects.find(p => /gym/i.test(p.name));
 if (project) {
   const reuse = await ask(`Ya existe el proyecto "${project.name}". ¿Usarlo? (s/n)`, 's');
   if (!/^s/i.test(reuse)) project = null;
 }
 if (!project) {
+  let orgs;
+  try { orgs = await sb('/organizations'); } catch (e) { fail(`Para crear un proyecto nuevo el token necesita acceso a la organización (${e.message}).\n  Crea un token sin limitarlo a un proyecto, con "Full access".`); }
+  if (!orgs.length) fail('Tu cuenta de Supabase no tiene ninguna organización. Entra en supabase.com y crea una.');
   let org = orgs[0];
   if (orgs.length > 1) {
     orgs.forEach((o, i) => console.log(`  ${i + 1}. ${o.name}`));
