@@ -259,6 +259,9 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .macro3 span{font-size:13px;color:var(--mut)}
 .wchart{width:100%;height:230px}
 .wchart text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+#lbar{position:fixed;right:16px;bottom:16px;z-index:18;width:min(360px,calc(100vw - 32px));background:var(--side);color:#e9ebf0;border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:grid;gap:6px;font-size:14px}
+#lbar i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#lbar s{display:block;height:100%;background:var(--acc)}#lbar small{color:#9aa0b0;font-size:13px}
+@media(max-width:860px){#lbar{bottom:84px}}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:90vw}
 @media(max-width:860px){#toast{bottom:90px}}
 #toast[hidden],#modal[hidden]{display:none}
@@ -299,7 +302,13 @@ const FOODS={'Pechuga de pollo':[165,31,0,3.6],'Pechuga de pavo':[135,30,0,1.5],
 const CHIPS=['Créame una rutina de 4 días para ganar músculo','¿Cuántas calorías y proteína necesito?','Analiza mi semana: entreno y alimentación','Hazme un menú para hoy con mis macros','Hoy tengo 30 minutos, ¿qué entreno?','¿Cómo mejoro mi press banca?'];
 const SYS='Eres un entrenador personal y nutricionista deportivo experto, profesional y cercano, dentro de la app "Mi gym". Responde siempre en español, de forma práctica y concisa (unas 250 palabras como máximo salvo que te pidan más). Usa listas cortas y **negritas** para lo clave; no uses tablas. Basa los consejos en el perfil, los objetivos nutricionales, el registro de entrenos y el diario de comidas del usuario, y cita sus datos cuando existan. Herramientas: save_routine para guardar rutinas (una llamada por día distinto); add_food para apuntar comidas en su diario si lo pide; save_diet_plan para guardar un plan de dieta de un día. Tras usar una herramienta, resume lo guardado. Los valores nutricionales son estimaciones. No hagas diagnósticos médicos: ante dolor persistente, lesión, patologías o trastornos de la conducta alimentaria, recomienda consultar a un profesional sanitario.';
 
-const S={auth:'checking',gmode:'login',gmsg:null,gbusy:false,user:null,loadErr:false,all:{},routines:[],loaded:false,mode:'',view:'inicio',sub:{entreno:'rutinas',dieta:'hoy'},sel:null,editing:null,log:null,month:(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(),prog:ls.get('gym.prog',''),chat:[],busy:false,gen:null,genBusy:false,genReq:'',ai:null,aiState:'loading',dday:TODAY(),ff:{meal:'Desayuno',name:'',g:'',kcal:'',p:'',c:'',f:''},faiBusy:false,fai:'',planBusy:false,planReq:'',tip:ls.get('gym.tip',null),tipBusy:false};
+const KNOW=' Pautas de referencia: hipertrofia con 10-20 series semanales por grupo muscular, entre 6 y 12 repeticiones (de 5 a 30 también sirven cerca del fallo, dejando 1-3 repeticiones en reserva); fuerza con 3-6 repeticiones y descansos de 2-4 min; progresión doble (sube repeticiones y luego peso); cada grupo muscular 2 veces por semana. Proteína 1,6-2,2 g por kg; déficit del 15-25 % para perder grasa (0,5-1 % del peso por semana); superávit del 5-10 % para ganar músculo; dormir 7-9 h.';
+const SYS_LOCAL='Eres un entrenador personal y nutricionista deportivo experto dentro de la app "Mi gym". Responde siempre en español correcto, breve y práctico (máximo 200 palabras), con listas cortas y **negritas** en lo clave. Usa los datos del usuario. No inventes datos que no tienes. No hagas diagnósticos médicos: ante dolor o lesión, recomienda un profesional.'+KNOW;
+const SYSX=()=>S.ai&&S.ai.local?SYS_LOCAL:SYS+KNOW;
+const CTX=()=>context(!!(S.ai&&S.ai.local));
+const WEBLLM='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
+const LMODELS={lite:{id:'Qwen3.5-2B-q4f16_1-MLC',name:'Ligero',size:'≈1,3 GB',note:'Más rápido. Para casi cualquier ordenador con gráfica integrada reciente.'},pro:{id:'Qwen3.5-4B-q4f16_1-MLC',name:'Potente',size:'≈2,5 GB',note:'Mejores respuestas. Necesita una gráfica con unos 4 GB de memoria.'}};
+const S={auth:'checking',local:{pref:ls.get('gym.localai',null),state:'idle',progress:0,text:'',err:'',gpu:null},aiMode:ls.get('gym.aimode',null),gmode:'login',gmsg:null,gbusy:false,user:null,loadErr:false,all:{},routines:[],loaded:false,mode:'',view:'inicio',sub:{entreno:'rutinas',dieta:'hoy'},sel:null,editing:null,log:null,month:(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(),prog:ls.get('gym.prog',''),chat:[],busy:false,gen:null,genBusy:false,genReq:'',ai:null,aiState:'loading',dday:TODAY(),ff:{meal:'Desayuno',name:'',g:'',kcal:'',p:'',c:'',f:''},faiBusy:false,fai:'',planBusy:false,planReq:'',tip:ls.get('gym.tip',null),tipBusy:false};
 let rcol=null,wcol=null,abort=null;
 const hv=location.hash.slice(1);if(VIEWS.some(v=>v[0]===hv))S.view=hv;
 
@@ -366,11 +375,65 @@ async function handleSession(session,force){
  await loadSb();
 }
 async function checkAi(){
- if(!(window.MIGYM_CONFIG||{}).ai||!S.user)return;
- try{const st=await aiFetch({action:'status'});S.aiAccess=st;
-  if(st.access&&st.access!=='none'){S.ai=makeSbAi();S.aiState='on'}else{S.ai=null;S.aiState='off'}}
- catch(e){S.aiAccess={access:'error',error:e.message||''};S.ai=null;S.aiState='off'}
- render(true);
+ if(!S.user)return;
+ if(S.local.gpu===null){try{S.local.gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){S.local.gpu=false}}
+ if(!(window.MIGYM_CONFIG||{}).ai){S.aiAccess={access:'none',noServer:true}}
+ else{try{S.aiAccess=await aiFetch({action:'status'})}catch(e){S.aiAccess={access:'error',error:e.message||''}}}
+ pickAi();render(true);
+}
+function pickAi(){
+ const server=S.aiAccess&&(S.aiAccess.access==='shared'||S.aiAccess.access==='own');
+ const local=!!(S.local.pref&&LMODELS[S.local.pref]&&S.local.gpu);
+ if(local&&(S.aiMode==='local'||!server)){if(!(S.ai&&S.ai.local))S.ai=makeLocalAi()}
+ else if(server){if(!(S.ai&&S.ai.server))S.ai=makeSbAi()}
+ else S.ai=null;
+ S.aiState=S.ai?'on':'off';
+}
+let lengine=null,lloading=null,lqueue=Promise.resolve();
+function lbar(){
+ let el=$('#lbar');const L=S.local;
+ if(L.state!=='loading'){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='lbar';document.body.appendChild(el)}
+ el.innerHTML=`<b>Preparando la IA de tu dispositivo · ${Math.round(L.progress*100)}%</b><i><s style="width:${(L.progress*100).toFixed(1)}%"></s></i><small>${esc(LMODELS[L.pref].name)}: la descarga solo se hace la primera vez.</small>`;
+}
+async function loadLocal(){
+ if(lengine)return lengine;if(lloading)return lloading;
+ const id=LMODELS[S.local.pref].id;
+ lloading=(async()=>{
+  S.local.state='loading';S.local.progress=0;S.local.err='';lbar();
+  const web=await import(WEBLLM);
+  const src=`import {WebWorkerMLCEngineHandler} from '${WEBLLM}';const h=new WebWorkerMLCEngineHandler();self.onmessage=e=>h.onmessage(e);`;
+  const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})),{type:'module'});
+  const e=await web.CreateWebWorkerMLCEngine(w,id,{initProgressCallback:r=>{S.local.progress=r.progress||0;S.local.text=r.text||'';lbar()}});
+  lengine=e;S.local.state='ready';lbar();if(S.view==='perfil')render(true);toast('IA del dispositivo lista');return e;
+ })().catch(err=>{lloading=null;S.local.state='error';S.local.err=String(err&&err.message||err);lbar();if(S.view==='perfil')render(true);
+  throw{code:'local',message:'No se pudo preparar la IA de tu dispositivo ('+S.local.err.slice(0,120)+'). Prueba con el modelo Ligero o con Chrome/Edge actualizado.'}});
+ return lloading;
+}
+const stripThink=t=>String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
+function fitLocal(msgs){
+ let m=msgs.slice(-5);while(m.length&&m[0].role!=='user')m.shift();
+ const lim=9000;let total=m.reduce((a,x)=>a+x.content.length,0);
+ while(total>lim&&m.length>1){total-=m[0].content.length;m.shift();while(m.length&&m[0].role!=='user'){total-=m[0].content.length;m.shift()}}
+ return m.map((x,i)=>i===m.length-1&&x.content.length>lim?{...x,content:x.content.slice(0,lim)}:x);
+}
+function makeLocalAi(){
+ const run=async(input,opts={},json=false)=>{
+  const e=await loadLocal();
+  if(opts.signal&&opts.signal.aborted)throw{name:'AbortError'};
+  const messages=fitLocal(typeof input==='string'?[{role:'user',content:input}]:input);
+  const stop=()=>{try{e.interruptGenerate()}catch(_){}};
+  if(opts.signal)opts.signal.addEventListener('abort',stop);
+  try{
+   const chunks=await e.chat.completions.create({messages,stream:true,temperature:json?0.3:0.7,max_tokens:json?1800:700,extra_body:{enable_thinking:false},...(json?{response_format:{type:'json_object'}}:{})});
+   let text='';for await(const ch of chunks){text+=(ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content)||'';if(opts.onText)opts.onText({text:stripThink(text)})}
+   return{text:stripThink(text)};
+  }finally{if(opts.signal)opts.signal.removeEventListener('abort',stop)}
+ };
+ const call=(input,opts,json)=>{const p=lqueue.then(()=>run(input,opts,json));lqueue=p.catch(()=>{});return p};
+ const f=(input,opts)=>call(input,opts||{},false);
+ f.json=async(input,opts)=>{const {text}=await call(input,opts||{},true);const m=text.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'empty'};try{return JSON.parse(m[0])}catch(e){throw{code:'empty'}}};
+ f.local=true;return f;
 }
 async function aiFetch(body,signal){
  const C=window.MIGYM_CONFIG;const {data}=await sb.auth.getSession();const tk=data.session&&data.session.access_token;
@@ -495,21 +558,21 @@ function md(t){
 }
 const mbar=(label,v,t,unit,col)=>`<div class="m"><b>${label}</b><span>${nf(v)} / ${nf(t)} ${unit}</span><div class="t"><i style="width:${Math.min(100,t?v/t*100:0).toFixed(1)}%;background:var(${col})"></i></div></div>`;
 function ring(v,t){const r=52,c=2*Math.PI*r,p=Math.min(1,t?v/t:0);return `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}"/></svg><div><b>${nf(Math.max(0,t-v))}</b><span>kcal restantes</span></div></div>`}
-function context(){
- const p=P(),t=targets(),d=tot(DAY(TODAY()).items);
+function context(compact){
+ const p=P(),t=targets(),d=tot(DAY(TODAY()).items),L=compact?{d:3,bw:3,r:6,w:5,it:10}:{d:7,bw:8,r:99,w:20,it:99};
  const prof=`Perfil: nombre ${p.name||'?'}; sexo ${p.sex||'?'}; edad ${p.age||'?'}; altura ${p.height?p.height+' cm':'?'}; peso ${p.weight?p.weight+' kg':'?'}; actividad ${p.activity||'?'}; objetivo ${p.goal||'?'}; nivel ${p.level||'?'}; días/semana ${p.days||'?'}; minutos/sesión ${p.minutes||'?'}; material ${p.equip||'?'}; preferencias alimentarias ${p.diet||'ninguna'}; lesiones/notas ${p.notes||'ninguna'}.`;
  const nut=`Objetivos diarios: ${t.kcal} kcal, proteína ${t.p} g, hidratos ${t.c} g, grasa ${t.f} g, agua ${t.water} ml${t.tdee?` (gasto estimado ${t.tdee} kcal)`:''}. Hoy lleva: ${nf(d.kcal)} kcal, P ${nf(d.p)} g, H ${nf(d.c)} g, G ${nf(d.f)} g, agua ${DAY(TODAY()).water||0} ml.`;
- const days=[];for(let i=1;i<=7;i++){const x=DAY(addD(TODAY(),-i));if(x.items.length){const q=tot(x.items);days.push(`${x.date}: ${nf(q.kcal)} kcal, P ${nf(q.p)} g`)}}
- const today=DAY(TODAY()).items.map(i=>`${i.meal}: ${i.name} ${i.g||''}g`).join('; ');
- const bw=BW().slice(-8).map(b=>`${b.date} ${b.kg} kg${b.fat?' '+b.fat+'% grasa':''}`).join(', ');
- const rs=RT().map(r=>`- ${r.name}: `+r.exercises.map(e=>`${e.name} ${e.sets}x${e.reps}`).join(', ')).join('\n')||'(ninguna)';
- const ws=W().slice(0,20).map(w=>`- ${w.date} · ${w.routine}${w.rpe?' · esfuerzo '+w.rpe+'/10':''}: `+w.exercises.map(e=>e.name+' '+e.sets.map(s=>s.kg+'kg×'+s.reps).join(', ')).join('; ')+(w.notes?' · Notas: '+w.notes:'')).join('\n')||'(sin entrenos)';
+ const days=[];for(let i=1;i<=L.d;i++){const x=DAY(addD(TODAY(),-i));if(x.items.length){const q=tot(x.items);days.push(`${x.date}: ${nf(q.kcal)} kcal, P ${nf(q.p)} g`)}}
+ const today=DAY(TODAY()).items.slice(0,L.it).map(i=>`${i.meal}: ${i.name} ${i.g||''}g`).join('; ');
+ const bw=BW().slice(-L.bw).map(b=>`${b.date} ${b.kg} kg${b.fat?' '+b.fat+'% grasa':''}`).join(', ');
+ const rs=RT().slice(0,L.r).map(r=>`- ${r.name}: `+r.exercises.map(e=>`${e.name} ${e.sets}x${e.reps}`).join(', ')).join('\n')||'(ninguna)';
+ const ws=W().slice(0,L.w).map(w=>`- ${w.date} · ${w.routine}${w.rpe?' · esfuerzo '+w.rpe+'/10':''}: `+w.exercises.map(e=>e.name+' '+e.sets.map(s=>s.kg+'kg×'+s.reps).join(', ')).join('; ')+(w.notes?' · Notas: '+w.notes:'')).join('\n')||'(sin entrenos)';
  return `Hoy es ${TODAY()}.\n${prof}\n${nut}\nComidas de hoy: ${today||'(nada apuntado)'}\nÚltimos 7 días de dieta: ${days.join(' | ')||'(sin datos)'}\nPeso corporal reciente: ${bw||'(sin registros)'}\nRutinas guardadas:\n${rs}\nÚltimos entrenos:\n${ws}`;
 }
 function normRoutine(i){return{id:uid(),created:Date.now(),name:String(i.name||'Rutina').slice(0,60),notes:i.notes?String(i.notes).slice(0,400):'',exercises:(i.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name).slice(0,60),sets:Math.max(1,Math.round(num(e.sets))||3),reps:String(e.reps??'10').slice(0,12),rest:e.rest?String(e.rest).slice(0,20):'',tip:e.tip?String(e.tip).slice(0,240):''}))}}
 const nItem=(i,meal)=>({id:uid(),meal:MEALS.includes(i.meal)?i.meal:(MEALS.includes(meal)?meal:'Snacks'),name:String(i.name||'Alimento').slice(0,60),g:Math.round(num(i.g)),kcal:Math.round(num(i.kcal)),p:r1(num(i.p)),c:r1(num(i.c)),f:r1(num(i.f))});
 async function addItems(date,items){const d=JSON.parse(JSON.stringify(DAY(date)));d.items.push(...items);await put(d)}
-function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return e.message||'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'))return 'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
+function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return e.message||'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'||e.code==='local'))return e.code==='local'?e.message:'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
 
 /* ---------- render ---------- */
 let wro=null;
@@ -517,7 +580,7 @@ function render(fromData){
  if(S.auth!=='in'){renderGate();return}
  const v=$('#view');
  if(fromData&&v.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
- $('#nav').innerHTML=VIEWS.filter(x=>x[0]!=='coach'||S.aiState!=='off').map(([k,l])=>`<button data-go="${k}" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join('');
+ $('#nav').innerHTML=VIEWS.filter(x=>x[0]!=='coach'||S.aiState!=='off'||S.mode==='sb').map(([k,l])=>`<button data-go="${k}" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join('');
  $('#sidefoot').innerHTML=S.mode==='db'?'Sesión con tu cuenta de Claude':`<span>${esc(S.user.name||'')}</span><small>${esc(S.user.email)}</small><button data-act="logout">Cerrar sesión</button>`;
  $('#exlist').innerHTML=allEx().map(n=>`<option value="${esc(n)}">`).join('');
  $('#foodlist').innerHTML=[...Object.keys(FOODS),...recentFoods().map(f=>f.name)].filter((x,i,a)=>a.indexOf(x)===i).map(n=>`<option value="${esc(n)}">`).join('');
@@ -560,9 +623,9 @@ function vHome(){
 
 /* Coach */
 function vCoach(){
- if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>${S.mode==='sb'&&(window.MIGYM_CONFIG||{}).ai?'No tienes acceso a la IA de la app. Puedes activarla con tu propia clave gratuita de Gemini en <button class="sm ghost" data-go="perfil">Perfil</button>.':'La IA no está activada en esta web. Para activarla, ejecuta <code>node setup.mjs</code> y elige un proveedor de IA.'} El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
+ if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>${S.mode==='sb'?'La IA aún no está activada para ti. Puedes usar una <b>IA que funciona en tu propio dispositivo</b>, gratis y sin claves, o añadir tu propia clave de Gemini. Actívala en <button class="sm ghost" data-go="perfil">Perfil → Inteligencia artificial</button>.':'La IA no está disponible en esta vista.'} El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
  const t=targets(),d=tot(DAY(TODAY()).items);
- return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.',S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
+ return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.'+(S.ai&&S.ai.local?` · IA en tu dispositivo (${esc(LMODELS[S.local.pref].name)})`:''),S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
   ${S.chat.length?'':`<div class="hello"><i>${ico('coach')}</i><div><b>¿En qué te ayudo hoy?</b><p>Puedo crear y guardar rutinas, apuntar comidas en tu diario, diseñarte un menú o analizar tu progreso.</p></div></div>`}
   <div class="chat">${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1?' id="mlast"':''}>${m.role==='user'?esc(m.content):(m.content?md(m.content):'<span class="dots">Pensando</span>')}</div>`).join('')}</div>
@@ -730,20 +793,34 @@ function vProfile(){
  <div class="card"><header><div><h2>Copia de seguridad</h2><p>Copia todos tus datos como texto o restaura una copia anterior.</p></div><button class="ghost sm" data-act="bk-copy">Copiar datos</button></header>
  <textarea id="bkin" rows="3" placeholder="Pega aquí una copia para restaurarla"></textarea><button class="sm" data-act="bk-load" style="margin-top:8px">Restaurar copia</button>
  <p class="note">Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p></div>
- ${S.mode==='sb'&&(window.MIGYM_CONFIG||{}).ai?vAiCard():''}
+ ${S.mode==='sb'?vAiCard():''}
  ${S.mode==='sb'?`<div class="card"><header><div><h2>Cuenta</h2><p>${esc(S.user.email)}</p></div><button class="danger" data-act="logout">Cerrar sesión</button></header></div>`:''}`;
 }
 
+function vLocalCard(){
+ const L=S.local;
+ if(L.gpu===null)return '<p class="note">Comprobando si tu dispositivo puede ejecutar IA…</p>';
+ if(!L.gpu)return '<h3>IA en este dispositivo</h3><p class="note">Este navegador no puede ejecutar IA localmente (necesita WebGPU). Prueba con Chrome o Edge actualizados en un ordenador.</p>';
+ const on=L.pref&&LMODELS[L.pref],usingLocal=S.ai&&S.ai.local,server=S.aiAccess&&(S.aiAccess.access==='shared'||S.aiAccess.access==='own');
+ const st=!on?'':L.state==='loading'?`Descargando y preparando… ${Math.round(L.progress*100)} %`:L.state==='ready'?'Lista y cargada':L.state==='error'?'Error: '+esc(L.err.slice(0,140)):'Activada. Se carga al usarla por primera vez en cada visita.';
+ return `<h3>IA en este dispositivo</h3><p class="note" style="margin-bottom:10px">Funciona dentro de tu navegador: gratis, sin claves y tus datos no salen de tu equipo. Se descarga una vez y queda guardada.</p>
+ ${on?`<p><b>Modelo ${esc(LMODELS[L.pref].name)}</b> (${LMODELS[L.pref].size}) · ${st}</p>
+  <div class="row">${L.state!=='ready'&&L.state!=='loading'?'<button class="pri sm" data-act="local-load">Cargar ahora</button>':''}${server?`<button class="sm ghost" data-act="local-mode">${usingLocal?'Usar la IA del servidor':'Usar la IA del dispositivo'}</button>`:''}<button class="danger sm" data-act="local-off">Desactivar y borrar descarga</button></div>`
+ :`<div class="grid" style="margin:0 0 4px">${Object.entries(LMODELS).map(([k,m])=>`<button class="rt" data-act="local-on" data-k="${k}"><b>${m.name}</b><span>${m.size} · ${m.note}</span></button>`).join('')}</div><p class="note">Elige uno para activarlo. La descarga empieza al instante; mejor con wifi.</p>`}`;
+}
 function vAiCard(){
+ return `<div class="card"><header><div><h2>Inteligencia artificial</h2><p>Planes de entreno y dieta, coach y cálculo de comidas</p></div></header>${vLocalCard()}${(window.MIGYM_CONFIG||{}).ai?'<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">'+vServerAi():''}</div>`;
+}
+function vServerAi(){
  const a=S.aiAccess;let st;
  if(!a)st='<p class="note">Comprobando tu acceso…</p>';
  else if(a.access==='shared')st=`<p>Tienes acceso a la IA de la app: <b>${a.used||0} de ${a.limit}</b> usos hoy.</p><p class="note">Si quieres usarla sin límite, añade tu propia clave.</p>`;
  else if(a.access==='own')st=`<p>Estás usando <b>tu propia clave</b> de ${a.provider==='anthropic'?'Claude (Anthropic)':'Gemini'}.</p><button class="danger sm" data-act="aikey-del">Quitar mi clave</button>`;
  else if(a.access==='error')st=`<p class="note">No se pudo comprobar el acceso a la IA${a.error?': '+esc(a.error):''}.</p><button class="sm" data-act="ai-recheck">Reintentar</button>`;
- else st='<p>No tienes acceso a la IA de la app. Puedes usarla con tu propia clave gratuita de Gemini.</p>';
+ else st='<p class="note">No tienes acceso a la IA del servidor. Puedes usar la IA de tu dispositivo (arriba) o añadir tu propia clave gratuita de Gemini.</p>';
  const form=a&&a.access!=='own'&&a.access!=='error'?`<div class="f2" style="margin-top:12px"><label>Proveedor<select id="aiprov"><option value="gemini">Gemini (Google), gratis</option><option value="anthropic">Claude (Anthropic), de pago</option></select></label><label>Tu clave<input id="aikey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
   <div class="row"><button class="pri" data-act="aikey-save">Guardar mi clave</button></div><p class="note">Consigue una clave gratis en aistudio.google.com/apikey. Se guarda en tu cuenta y solo la usa el servidor para tus peticiones.</p>`:'';
- return `<div class="card"><header><div><h2>Inteligencia artificial</h2><p>Planes de entreno y dieta, coach y cálculo de comidas</p></div></header>${st}${form}</div>`;
+ return `<h3>IA en el servidor</h3>${st}${form}`;
 }
 
 /* ---------- IA ---------- */
@@ -765,16 +842,16 @@ async function send(text){
  if(S.view!=='coach'){S.view='coach';try{location.hash='coach'}catch(e){}}
  S.chat.push({role:'user',content:text});S.chat.push({role:'assistant',content:''});S.busy=true;render();
  let msgs=S.chat.slice(0,-1).slice(-12);while(msgs.length&&msgs[0].role!=='user')msgs.shift();
- const sys=S.ai.server?SYS+' IMPORTANTE: en esta versión no tienes herramientas, así que no digas que has guardado nada. Si el usuario quiere guardar una rutina o un plan de dieta, dale el contenido y dile que use "Generar plan" en Entreno o "Plan de dieta" en Dieta para guardarlo con un clic.':SYS;
- msgs=msgs.map((m,i)=>i===msgs.length-1?{role:'user',content:sys+'\n\n'+context()+'\n\nMensaje del usuario:\n'+m.content}:{role:m.role,content:m.content||'(sin respuesta)'});
+ const sys=(S.ai.server||S.ai.local)?SYSX()+' IMPORTANTE: en esta versión no tienes herramientas, así que no digas que has guardado nada. Si el usuario quiere guardar una rutina o un plan de dieta, dale el contenido y dile que use "Generar plan" en Entreno o "Plan de dieta" en Dieta para guardarlo con un clic.':SYS;
+ msgs=msgs.map((m,i)=>i===msgs.length-1?{role:'user',content:sys+'\n\n'+CTX()+'\n\nMensaje del usuario:\n'+m.content}:{role:m.role,content:m.content||'(sin respuesta)'});
  const last=S.chat[S.chat.length-1];abort=new AbortController();
- try{const r=await S.ai(msgs,{cache:false,signal:abort.signal,...(S.ai.server?{}:{tools}),onText:({text})=>{last.content=text;const el=$('#mlast');if(el)el.innerHTML=md(text)}});last.content=r.text||last.content}
+ try{const r=await S.ai(msgs,{cache:false,signal:abort.signal,...(S.ai.server||S.ai.local?{}:{tools}),onText:({text})=>{last.content=text;const el=$('#mlast');if(el)el.innerHTML=md(text)}});last.content=r.text||last.content}
  catch(e){if(abort&&abort.signal.aborted)last.content=(last.content||'')+'\n\n*(Respuesta detenida)*';else last.content=(last.content?last.content+'\n\n':'')+aiErr(e)}
  S.busy=false;abort=null;ls.set(CH(),S.chat.slice(-40));render('keep');$('#cin')?.focus();
 }
 async function generate(){
  const req=($('#greq')?.value||'').trim();S.genReq=req;if(S.genBusy||!S.ai)return;S.genBusy=true;S.gen=null;render();
- const prompt=`${SYS}\n\n${context()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
+ const prompt=`${SYSX()}\n\n${CTX()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
  try{const v=await S.ai.json(prompt,{modelTier:'default'});const rs=(v&&Array.isArray(v.routines)?v.routines:[]).map(normRoutine).filter(r=>r.exercises.length);if(!rs.length)throw{code:'empty'};S.gen={plan:v.plan?String(v.plan).slice(0,500):'',routines:rs}}
  catch(e){toast(e&&e.code==='empty'?'La IA no devolvió un plan válido. Prueba otra vez.':aiErr(e))}
  S.genBusy=false;render();
@@ -789,14 +866,14 @@ async function foodAi(){
 }
 async function planGen(){
  const req=($('#preq')?.value||'').trim();S.planReq=req;if(S.planBusy||!S.ai)return;S.planBusy=true;render();const t=targets();
- try{const v=await S.ai.json(`${SYS}\n\n${context()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`,{modelTier:'default'});
+ try{const v=await S.ai.json(`${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`,{modelTier:'default'});
   await savePlan(v||{});toast('Plan de dieta listo')}
  catch(e){toast(aiErr(e))}
  S.planBusy=false;render();
 }
 async function tipGen(){
  if(S.tipBusy||!S.ai)return;S.tipBusy=true;render();
- try{const r=await S.ai(`${SYS}\n\n${context()}\n\nDame UN consejo del día breve (2-3 frases, sin título), concreto y accionable para hoy, basado en sus datos (entreno pendiente, proteína o calorías que faltan, descanso, constancia). Evita repetir: ${S.tip?S.tip.text:''}`,{modelTier:'quick',cache:false});
+ try{const r=await S.ai(`${SYSX()}\n\n${CTX()}\n\nDame UN consejo del día breve (2-3 frases, sin título), concreto y accionable para hoy, basado en sus datos (entreno pendiente, proteína o calorías que faltan, descanso, constancia). Evita repetir: ${S.tip?S.tip.text:''}`,{modelTier:'quick',cache:false});
   S.tip={date:TODAY(),text:r.text||''};ls.set('gym.tip',S.tip)}catch(e){toast(aiErr(e))}
  S.tipBusy=false;render();
 }
@@ -872,8 +949,15 @@ const A={
   const b=BW();if(b[b.length-1].date===d){const p={...P(),kind:'profile',id:'profile',weight:String(r1(kg))};await put(p)}render();toast('Peso guardado')},
  'bw-del':async b=>{if(await ask('¿Borrar este registro de peso?','Borrar')){await del(b.dataset.id);render()}},
  'p-save':async()=>{const p={...P(),kind:'profile',id:'profile'};document.querySelectorAll('[data-pf]').forEach(el=>p[el.dataset.pf]=el.value.trim());await put(p);render();toast('Perfil guardado')},
+ 'local-on':b=>{S.local.pref=b.dataset.k;ls.set('gym.localai',S.local.pref);S.aiMode='local';ls.set('gym.aimode','local');lengine=null;lloading=null;S.local.state='idle';pickAi();loadLocal().catch(e=>toast(e.message));render()},
+ 'local-load':()=>{pickAi();loadLocal().catch(e=>toast(e.message));render()},
+ 'local-mode':()=>{S.aiMode=S.ai&&S.ai.local?'server':'local';ls.set('gym.aimode',S.aiMode);S.ai=null;pickAi();render();toast(S.ai&&S.ai.local?'Usando la IA de tu dispositivo':'Usando la IA del servidor')},
+ 'local-off':async()=>{if(!await ask('¿Desactivar la IA del dispositivo y borrar el modelo descargado?','Desactivar'))return;const id=LMODELS[S.local.pref].id;
+  try{if(lengine)await lengine.unload()}catch(e){}lengine=null;lloading=null;
+  try{const web=await import(WEBLLM);await web.deleteModelAllInfoInCache(id)}catch(e){}
+  S.local.pref=null;S.local.state='idle';ls.set('gym.localai',null);S.aiMode=null;ls.set('gym.aimode',null);S.ai=null;pickAi();render();toast('IA del dispositivo desactivada')},
  'ai-recheck':()=>{S.aiAccess=null;render();checkAi()},
- 'aikey-save':async()=>{const prov=$('#aiprov').value,key=($('#aikey').value||'').trim();if(key.length<20){toast('Pega una clave válida');return}
+ 'aikey-save':async()=>{S.aiMode='server';ls.set('gym.aimode','server');const prov=$('#aiprov').value,key=($('#aikey').value||'').trim();if(key.length<20){toast('Pega una clave válida');return}
   const {error}=await sb.from('user_ai_keys').upsert({user_id:S.user.id,provider:prov,api_key:key,updated_at:new Date().toISOString()});
   if(error){toast('No se pudo guardar la clave');return}toast('Clave guardada');S.aiAccess=null;render();checkAi()},
  'aikey-del':async()=>{if(!await ask('¿Quitar tu clave de IA?','Quitar'))return;const {error}=await sb.from('user_ai_keys').delete().eq('user_id',S.user.id);if(error){toast('No se pudo quitar');return}S.aiAccess=null;render();checkAi()},
