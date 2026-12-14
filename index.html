@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mi gym</title>
 <meta name="claude:search" content="Una app profesional de fitness y nutrición con entrenador de IA. Panel de inicio con calorías, macros, entrenos de la semana y peso; biblioteca de rutinas y generador de planes; registro de entrenos con calendario; diario de comidas con base de alimentos, agua y plan de dieta generado por IA; gráficos de peso corporal, fuerza y volumen. Diseño limpio con barra lateral oscura y acento naranja, al estilo de apps como MyFitnessPal o Strong.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121419">
+<meta name="apple-mobile-web-app-title" content="Mi gym">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -514,7 +520,7 @@ function vHome(){
   <div class="card"><header><div><h2>Nutrición de hoy</h2><p>${day.items.length} alimentos registrados</p></div><button class="sm" data-act="go-diet">Abrir diario</button></header>
    <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">${ring(d.kcal,t.kcal)}<div class="mb" style="flex:1">${mbar('Proteína',d.p,t.p,'g','--pro')}${mbar('Hidratos',d.c,t.c,'g','--carb')}${mbar('Grasa',d.f,t.f,'g','--fat')}${mbar('Agua',day.water||0,t.water,'ml','--pro')}</div></div></div>
   <div class="card"><header><div><h2>Próximo entreno</h2><p>${lw?`Último: ${esc(lw.routine)}, ${esc(fd(lw.date))}`:'Aún no has registrado entrenos'}</p></div></header>
-   ${nr?`<h3 style="font-size:22px">${esc(nr.name)}</h3><p class="note">${esc(nr.exercises.map(e=>`${e.name} ${e.sets}×${e.reps}`).join(' · '))}</p><br><div class="row"><button class="pri" data-act="log-r" data-id="${esc(nr.id)}">Registrar sesión</button><button class="ghost" data-act="open-r" data-id="${esc(nr.id)}">Ver rutina</button></div>`:`<div class="empty">No tienes rutinas.<br><br><button class="pri" data-act="go-gen">Crear plan con IA</button></div>`}</div>
+   ${nr?`<h3 style="font-size:22px">${esc(nr.name)}</h3><p class="note">${esc(nr.exercises.map(e=>`${e.name} ${e.sets}×${e.reps}`).join(' · '))}</p><br><div class="row"><button class="pri" data-act="log-r" data-id="${esc(nr.id)}">Registrar sesión</button><button class="ghost" data-act="open-r" data-id="${esc(nr.id)}">Ver rutina</button></div>`:`<div class="empty">No tienes rutinas.<br><br><button class="pri" data-act="${S.ai?'go-gen':'new-r'}">${S.ai?'Crear plan con IA':'Crear rutina'}</button></div>`}</div>
   ${S.ai?`<div class="card tip"><header><h2>Consejo del día</h2></header>${tip?md(tip):'<p>Un consejo breve basado en tus datos de hoy: entreno, comida y descanso.</p>'}<button data-act="tip" ${S.tipBusy?'disabled':''}>${S.tipBusy?'<span class="dots">Pensando</span>':tip?'Otro consejo':'Generar consejo'}</button></div>`:''}
   <div class="card"><header><h2>Accesos rápidos</h2></header><div class="qa">
    <button data-act="l-new">${ico('entreno')}Registrar entreno</button><button data-act="go-diet">${ico('dieta')}Añadir comida</button>
