@@ -416,7 +416,7 @@ async function loadLocal(){
 const stripThink=t=>String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
 function fitLocal(msgs){
  let m=msgs.slice(-5);while(m.length&&m[0].role!=='user')m.shift();
- const lim=9000;let total=m.reduce((a,x)=>a+x.content.length,0);
+ const lim=5200;let total=m.reduce((a,x)=>a+x.content.length,0);
  while(total>lim&&m.length>1){total-=m[0].content.length;m.shift();while(m.length&&m[0].role!=='user'){total-=m[0].content.length;m.shift()}}
  return m.map((x,i)=>i===m.length-1&&x.content.length>lim?{...x,content:x.content.slice(0,lim)}:x);
 }
@@ -428,9 +428,14 @@ function makeLocalAi(){
   const stop=()=>{try{e.interruptGenerate()}catch(_){}};
   if(opts.signal)opts.signal.addEventListener('abort',stop);
   try{
-   const chunks=await e.chat.completions.create({messages,stream:true,temperature:json?0.3:0.7,max_tokens:json?1800:700,extra_body:{enable_thinking:false},...(json?{response_format:{type:'json_object'}}:{})});
+   const chunks=await e.chat.completions.create({messages,stream:true,temperature:json?0.3:0.7,max_tokens:json?1400:600,extra_body:{enable_thinking:false},...(json?{response_format:{type:'json_object'}}:{})});
    let text='';for await(const ch of chunks){text+=(ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content)||'';if(opts.onText)opts.onText({text:stripThink(text)})}
    return{text:stripThink(text)};
+  }catch(err){
+   if(err&&err.name==='AbortError')throw err;
+   const m=String(err&&err.message||err||'');
+   if(/device|lost|memory|OOM|GPU/i.test(m)){try{await e.unload()}catch(_){}lengine=null;lloading=null;S.local.state='idle'}
+   throw{code:'local',message:/context|token/i.test(m)?'La petición era demasiado larga para la IA del dispositivo.':/memory|OOM|device|lost/i.test(m)?'Tu dispositivo se ha quedado sin memoria para la IA. Cierra otras apps o usa el modelo Móvil.':'La IA del dispositivo falló: '+m.slice(0,140)};
   }finally{if(opts.signal)opts.signal.removeEventListener('abort',stop)}
  };
  const call=(input,opts,json)=>{const p=lqueue.then(()=>run(input,opts,json));lqueue=p.catch(()=>{});return p};
@@ -576,7 +581,7 @@ function context(compact){
 function normRoutine(i){return{id:uid(),created:Date.now(),name:String(i.name||'Rutina').slice(0,60),notes:i.notes?String(i.notes).slice(0,400):'',exercises:(i.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name).slice(0,60),sets:Math.max(1,Math.round(num(e.sets))||3),reps:String(e.reps??'10').slice(0,12),rest:e.rest?String(e.rest).slice(0,20):'',tip:e.tip?String(e.tip).slice(0,240):''}))}}
 const nItem=(i,meal)=>({id:uid(),meal:MEALS.includes(i.meal)?i.meal:(MEALS.includes(meal)?meal:'Snacks'),name:String(i.name||'Alimento').slice(0,60),g:Math.round(num(i.g)),kcal:Math.round(num(i.kcal)),p:r1(num(i.p)),c:r1(num(i.c)),f:r1(num(i.f))});
 async function addItems(date,items){const d=JSON.parse(JSON.stringify(DAY(date)));d.items.push(...items);await put(d)}
-function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return e.message||'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'||e.code==='local'))return e.code==='local'?e.message:'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
+function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return e.message||'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'||e.code==='local'))return e.code==='local'?e.message:'No he podido responder: '+e.message;return 'No he podido responder'+(e&&e.message?': '+String(e.message).slice(0,140):' ahora mismo')+'.'}
 
 /* ---------- render ---------- */
 let wro=null;
@@ -948,8 +953,8 @@ async function generate(mode){
  const req=($('#greq')?.value||'').trim();S.genReq=req;if(S.genBusy)return;
  if(mode==='expert'||!S.ai){S.gen=expertTraining(req);render();toast('Plan generado');return}S.genBusy=true;S.gen=null;render();
  const prompt=trainPrompt(req);
- try{const v=await S.ai.json(prompt,{modelTier:'default'});const rs=(v&&Array.isArray(v.routines)?v.routines:[]).map(normRoutine).filter(r=>r.exercises.length);if(!rs.length)throw{code:'empty'};S.gen={plan:v.plan?String(v.plan).slice(0,500):'',routines:rs}}
- catch(e){toast(e&&e.code==='empty'?'La IA no devolvió un plan válido. Prueba otra vez.':aiErr(e))}
+ try{const v=await S.ai.json(prompt,{modelTier:'default'});const rs=(v&&Array.isArray(v.routines)?v.routines:[]).map(normRoutine).filter(r=>r.exercises.length>=2);if(!rs.length)throw{code:'empty'};S.gen={plan:v.plan?String(v.plan).slice(0,500):'',routines:rs}}
+ catch(e){if(e&&e.name==='AbortError'){S.genBusy=false;render();return}S.gen=expertTraining(req);toast((e&&e.code==='empty'?'La IA no devolvió un plan válido':aiErr(e))+' He creado el plan con el generador experto.')}
  S.genBusy=false;render();
 }
 async function foodAi(){
@@ -965,12 +970,14 @@ async function planGen(mode){
  if(mode==='expert'||!S.ai){await savePlan(expertDiet(req));render();toast('Plan de dieta listo');return}S.planBusy=true;render();const t=targets();
  try{const v=await S.ai.json(dietPrompt(req),{modelTier:'default'});
   if(dietOk(v)){await savePlan(v);toast('Plan de dieta listo')}else{await savePlan(expertDiet(req));toast('La IA no cuadró tus macros: he usado el generador experto')}}
- catch(e){toast(aiErr(e))}
+ catch(e){try{await savePlan(expertDiet(req));toast(aiErr(e)+' He creado el menú con el generador experto.')}catch(_){toast(aiErr(e))}}
  S.planBusy=false;render();
 }
-const trainPrompt=req=>`${SYSX()}\n\n${CTX()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
-const dietPrompt=req=>{const t=targets();return `${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`};
+const trainPrompt0=req=>`${SYSX()}\n\n${CTX()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
+const trainPrompt=req=>S.ai&&S.ai.local?`${SYS_LOCAL}\n\n${CTX()}\n\nCrea su plan de entrenamiento semanal (${P().days||3} días, material: ${P().equip||'gimnasio'}). ${req?'Petición: '+req+'. ':''}Responde SOLO con JSON: {"plan":"1 frase","routines":[{"name":"día","exercises":[{"name":"ejercicio","sets":3,"reps":"8-12","rest":"90 s","tip":"consejo corto"}]}]}. Un objeto por día, 4-6 ejercicios por día.`:trainPrompt0(req);
+const dietPrompt0=req=>{const t=targets();return `${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`};
 const dietOk=v=>{if(!v||!Array.isArray(v.meals))return false;const q=tot(v.meals.flatMap(m=>m.items||[]).map(x=>nItem(x))),t=targets();return q.kcal>t.kcal*.75&&q.kcal<t.kcal*1.25&&q.p>t.p*.7};
+const dietPrompt=req=>{if(!(S.ai&&S.ai.local))return dietPrompt0(req);const t=targets();return `${SYS_LOCAL}\n\nCrea un menú de un día con comida española sencilla: ${t.kcal} kcal, ${t.p} g proteína, ${t.c} g hidratos, ${t.f} g grasa. Preferencias: ${req||P().diet||'ninguna'}. Responde SOLO con JSON: {"notes":"1 frase","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":100,"kcal":100,"p":10,"c":10,"f":5}]}]}. Comidas: Desayuno, Comida, Merienda, Cena.`};
 /* Plan completo a partir del perfil */
 function profileMissing(){const p=P();return[['sex','sexo'],['age','edad'],['height','altura'],['weight','peso'],['goal','objetivo'],['days','días por semana']].filter(([k])=>!p[k]).map(x=>x[1])}
 function expertAdvice(){
