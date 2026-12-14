@@ -57,6 +57,48 @@ main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1180px;width:100%}
  .kpis{gap:10px}.kpi{padding:14px}.kpi b{font-size:28px}.week{gap:3px}
 }
 </style>
+<style>
+#gate{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#gate[hidden],body.locked .app{display:none}
+.gl{background:var(--side);color:#e9ebf0;padding:44px clamp(24px,5vw,64px);display:flex;flex-direction:column;gap:28px}
+.gl h2{font:800 clamp(34px,4.4vw,54px)/1.04 "Inter Tight",sans-serif;color:#fff;margin-top:auto;letter-spacing:-.02em}
+.gl h2 em{font-style:normal;color:var(--acc)}
+.gl ul{list-style:none;padding:0;margin:0 0 auto;display:grid;gap:14px;max-width:440px}
+.gl li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;color:#b9bfcc}
+.gl li b{display:block;color:#fff;font-weight:600}
+.gl li i{width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,.07);display:grid;place-items:center}
+.gl li svg{width:19px;stroke:var(--acc)}
+.gr{display:grid;place-items:center;padding:40px 20px;background:var(--bg)}
+#gform{width:100%;max-width:400px}
+#gform h1{font-size:32px;margin-bottom:6px}
+#gform form{display:grid;gap:14px;margin-top:20px}
+.wide{width:100%;min-height:48px;font-size:16px}
+.link{background:none;padding:0 4px;min-height:44px;color:var(--acc);font-weight:600}
+.alt{text-align:center;color:var(--mut);font-size:14.5px;margin:16px 0 0}
+label.chk{display:flex;gap:10px;align-items:start;font-weight:400;font-size:14px;color:var(--mut)}
+label.chk input{width:20px;min-height:20px;height:20px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.gmsg{padding:10px 14px;border-radius:10px;font-size:14.5px;margin:16px 0 0}
+.gmsg.err{background:var(--accs);color:var(--acc)}
+.gmsg.ok{background:light-dark(#e3f6ef,#12302a);color:var(--fat)}
+.side-foot{display:flex;flex-direction:column;gap:2px}
+.side-foot span{color:#fff;font-weight:600;font-size:14px}
+.side-foot small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-foot button{margin-top:10px;background:rgba(255,255,255,.07);color:#e9ebf0;min-height:38px;font-size:14px}
+code{font-size:14px;background:var(--soft);padding:1px 6px;border-radius:5px}
+@media(max-width:860px){#gate .brand{display:flex;font-size:19px}#gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gl{padding:26px 20px;gap:10px}.gl ul{display:none}.gl h2{font-size:28px;margin-top:8px}.gr{place-items:start center;padding:28px 20px}}
+</style>
+<div id="gate">
+ <section class="gl">
+  <div class="brand" style="padding:0"><i><svg class="i" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></i>Mi gym</div>
+  <h2>Entrena con un plan.<br>Come con <em>objetivo</em>.</h2>
+  <ul>
+   <li><i><svg class="i" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></i><div><b>Rutinas y registro</b>Series, pesos y calendario de sesiones.</div></li>
+   <li><i><svg class="i" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7M7 7h4"/><path d="M17 21V3c-2.5 1.5-3 5-3 8h3"/></svg></i><div><b>Dieta y macros</b>Diario de comidas, agua y objetivos calculados para ti.</div></li>
+   <li><i><svg class="i" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 15l4-5 3 3 5-6"/></svg></i><div><b>Progreso</b>Peso corporal, fuerza y volumen en gráficos.</div></li>
+  </ul>
+ </section>
+ <section class="gr"><div id="gform"></div></section>
+</div>
 <div class="app">
 <aside>
  <div class="brand"><i><svg class="i" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></i>Mi gym</div>
@@ -224,6 +266,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 <div id="modal" hidden><div><p id="mtext"></p><div class="row"><button class="pri" id="mok">Aceptar</button><button class="ghost" id="mno">Cancelar</button></div></div></div>
 <div id="toast" hidden></div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -249,7 +293,7 @@ const FOODS={'Pechuga de pollo':[165,31,0,3.6],'Pechuga de pavo':[135,30,0,1.5],
 const CHIPS=['Créame una rutina de 4 días para ganar músculo','¿Cuántas calorías y proteína necesito?','Analiza mi semana: entreno y alimentación','Hazme un menú para hoy con mis macros','Hoy tengo 30 minutos, ¿qué entreno?','¿Cómo mejoro mi press banca?'];
 const SYS='Eres un entrenador personal y nutricionista deportivo experto, profesional y cercano, dentro de la app "Mi gym". Responde siempre en español, de forma práctica y concisa (unas 250 palabras como máximo salvo que te pidan más). Usa listas cortas y **negritas** para lo clave; no uses tablas. Basa los consejos en el perfil, los objetivos nutricionales, el registro de entrenos y el diario de comidas del usuario, y cita sus datos cuando existan. Herramientas: save_routine para guardar rutinas (una llamada por día distinto); add_food para apuntar comidas en su diario si lo pide; save_diet_plan para guardar un plan de dieta de un día. Tras usar una herramienta, resume lo guardado. Los valores nutricionales son estimaciones. No hagas diagnósticos médicos: ante dolor persistente, lesión, patologías o trastornos de la conducta alimentaria, recomienda consultar a un profesional sanitario.';
 
-const S={all:{},routines:[],loaded:false,mode:'local',view:'inicio',sub:{entreno:'rutinas',dieta:'hoy'},sel:null,editing:null,log:null,month:(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(),prog:ls.get('gym.prog',''),chat:ls.get('gym.chat',[]),busy:false,gen:null,genBusy:false,genReq:'',ai:null,aiState:'loading',dday:TODAY(),ff:{meal:'Desayuno',name:'',g:'',kcal:'',p:'',c:'',f:''},faiBusy:false,fai:'',planBusy:false,planReq:'',tip:ls.get('gym.tip',null),tipBusy:false};
+const S={auth:'checking',gmode:'login',gmsg:null,gbusy:false,user:null,loadErr:false,all:{},routines:[],loaded:false,mode:'',view:'inicio',sub:{entreno:'rutinas',dieta:'hoy'},sel:null,editing:null,log:null,month:(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(),prog:ls.get('gym.prog',''),chat:[],busy:false,gen:null,genBusy:false,genReq:'',ai:null,aiState:'loading',dday:TODAY(),ff:{meal:'Desayuno',name:'',g:'',kcal:'',p:'',c:'',f:''},faiBusy:false,fai:'',planBusy:false,planReq:'',tip:ls.get('gym.tip',null),tipBusy:false};
 let rcol=null,wcol=null,abort=null;
 const hv=location.hash.slice(1);if(VIEWS.some(v=>v[0]===hv))S.view=hv;
 
@@ -260,35 +304,119 @@ const DAY=d=>S.all['d_'+d]||{kind:'day',id:'d_'+d,date:d,items:[],water:0};
 const BW=()=>Object.values(S.all).filter(x=>x.kind==='bw').sort((a,b)=>a.date.localeCompare(b.date));
 const PLAN=()=>S.all.plan||null;
 const RT=()=>[...S.routines].sort((a,b)=>(a.created||0)-(b.created||0)||a.name.localeCompare(b.name,'es'));
-function loadLocal(){
- S.mode='local';let all=ls.get('gym.all',null);
- if(!all){all={};ls.get('gym.workouts',[]).forEach(w=>all[w.id]={...w,kind:'w'});const p=ls.get('gym.profile',null);if(p)all.profile={...p,kind:'profile',id:'profile'}}
- S.all=all;S.routines=ls.get('gym.routines',[]);S.loaded=true;render(true);
-}
-function persistLocal(){ls.set('gym.all',S.all);ls.set('gym.routines',S.routines)}
+let sb=null;
+const CH=()=>'gym.chat.'+(S.user?S.user.id:'x');
 async function put(obj,col){
+ if(!S.loaded){toast('Tus datos aún se están cargando');return}
  if(col==='r'){const i=S.routines.findIndex(x=>x.id===obj.id);if(i>=0)S.routines[i]=obj;else S.routines.push(obj)}else S.all[obj.id]=obj;
- if(S.mode==='db'){try{await (col==='r'?rcol:wcol).doc(obj.id).set(obj)}catch(e){toast('No se pudo guardar. Revisa la conexión.')}}else persistLocal();
+ try{
+  if(S.mode==='db')await (col==='r'?rcol:wcol).doc(obj.id).set(obj);
+  else{const {error}=await sb.from('docs').upsert({user_id:S.user.id,col:col==='r'?'r':'w',id:obj.id,data:obj,updated_at:new Date().toISOString()});if(error)throw error}
+ }catch(e){toast('No se pudo guardar. Revisa la conexión.')}
 }
 async function del(id,col){
  if(col==='r')S.routines=S.routines.filter(x=>x.id!==id);else delete S.all[id];
- if(S.mode==='db'){try{await (col==='r'?rcol:wcol).doc(id).delete()}catch(e){toast('No se pudo borrar.')}}else persistLocal();
-}
-let fallback;
-const bootDb=async()=>{fallback=setTimeout(()=>{if(!S.loaded)loadLocal()},10000);
  try{
-  if(!window.claude||!window.claude.use)throw 0;
+  if(S.mode==='db')await (col==='r'?rcol:wcol).doc(id).delete();
+  else{const {error}=await sb.from('docs').delete().eq('user_id',S.user.id).eq('col',col==='r'?'r':'w').eq('id',id);if(error)throw error}
+ }catch(e){toast('No se pudo borrar.')}
+}
+/* Dentro de Claude: cuenta de Claude */
+async function bootClaude(){
+ S.auth='checking';renderGate();
+ const t=setTimeout(()=>{if(S.auth==='checking'){S.auth='claude-out';renderGate()}},20000);
+ try{
   const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
   if(!db||!user)throw 0;
-  const id=await user.id();if(!id)throw 0;
+  const id=await user.id();if(!id)throw 0;clearTimeout(t);
+  S.user={id,email:'',name:''};S.mode='db';S.auth='in';S.chat=ls.get(CH(),[]);renderGate();render();
   wcol=db.collection('data/users/'+id);rcol=db.collection('data/users/'+id+'/lists/routines');
-  S.mode='db';let got=0,w1=false,r1x=false;
-  const ready=()=>{if(++got===2){clearTimeout(fallback);S.loaded=true}render(true)};
+  let got=0,w1=false,r1x=false;
+  const ready=()=>{if(++got===2)S.loaded=true;render(true)};
   wcol.onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.id)o[v.id]=v});S.all=o;if(!w1){w1=true;ready()}else render(true)},()=>toast('No se pudieron leer tus datos'));
   rcol.onSnapshot(s=>{S.routines=s.docs.map(d=>d.data()).filter(x=>x&&x.id);if(!r1x){r1x=true;ready()}else render(true)},()=>toast('No se pudieron leer las rutinas'));
- }catch(e){clearTimeout(fallback);if(!S.loaded)loadLocal()}
-};
+ }catch(e){clearTimeout(t);S.auth='claude-out';renderGate();return}
+ bootAi();
+}
 const bootAi=async()=>{try{S.ai=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){S.ai=null}S.aiState=S.ai?'on':'off';render(true)};
+/* Fuera de Claude: cuentas de Supabase */
+async function bootSb(){
+ S.aiState='off';const C=window.MIGYM_CONFIG||{};
+ if(!window.supabase||!window.supabase.createClient){S.auth='noconfig';S.cfgErr='lib';renderGate();return}
+ if(!C.supabaseUrl||!C.supabaseAnonKey||/TU-PROYECTO|TU_CLAVE/.test(C.supabaseUrl+C.supabaseAnonKey)){S.auth='noconfig';S.cfgErr='keys';renderGate();return}
+ try{sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey)}catch(e){S.auth='noconfig';S.cfgErr='keys';renderGate();return}
+ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){S.auth='recovery';S.gmsg=null;renderGate();return}setTimeout(()=>handleSession(session),0)});
+ const {data}=await sb.auth.getSession();handleSession(data.session);
+}
+async function handleSession(session,force){
+ if(S.auth==='recovery'&&!force)return;
+ if(!session){if(S.user||S.auth!=='out'){S.user=null;S.all={};S.routines=[];S.chat=[];S.loaded=false;S.auth='out';renderGate()}return}
+ if(S.user&&S.user.id===session.user.id&&S.auth==='in')return;
+ S.user={id:session.user.id,email:session.user.email||'',name:(session.user.user_metadata||{}).name||''};
+ S.mode='sb';S.auth='in';S.loaded=false;S.chat=ls.get(CH(),[]);renderGate();render();
+ await loadSb();
+}
+async function loadSb(){
+ S.loadErr=false;render();
+ try{const rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('docs').select('col,id,data').eq('user_id',S.user.id).range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+  S.all={};S.routines=[];rows.forEach(r=>{if(!r.data)return;if(r.col==='r')S.routines.push(r.data);else S.all[r.id]=r.data});S.loaded=true}
+ catch(e){S.loadErr=true}
+ render();
+}
+const authErr=e=>{const m=String(e&&e.message||e||'');
+ if(/invalid login/i.test(m))return 'Email o contraseña incorrectos.';
+ if(/already registered|already exists/i.test(m))return 'Ya existe una cuenta con ese email. Inicia sesión.';
+ if(/not confirmed/i.test(m))return 'Confirma tu email con el enlace que te hemos enviado antes de entrar.';
+ if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+ if(/password/i.test(m))return 'La contraseña no es válida: usa al menos 8 caracteres.';
+ if(/fetch|network/i.test(m))return 'No hay conexión con el servidor. Revisa tu internet.';
+ return 'No se ha podido completar. Inténtalo de nuevo.'};
+function renderGate(){
+ const locked=S.auth!=='in';document.body.classList.toggle('locked',locked);$('#gate').hidden=!locked;if(!locked)return;
+ const msg=S.gmsg?`<p class="gmsg ${S.gmsg.t}" role="alert">${esc(S.gmsg.x)}</p>`:'',dis=S.gbusy?' disabled':'',spin=t=>S.gbusy?'<span class="dots">Un momento</span>':t;
+ const pw=(n,l,ac)=>`<label>${l}<input type="password" name="${n}" autocomplete="${ac}" minlength="8" required></label>`;
+ let h='';
+ if(S.auth==='checking')h='<h1>Mi gym</h1><p class="note"><span class="dots">Comprobando tu sesión</span></p>';
+ else if(S.auth==='claude-out')h='<h1>Inicia sesión</h1><p>Para usar Mi gym necesitas haber iniciado sesión en tu cuenta de Claude. Entra en tu cuenta y vuelve a abrir esta página.</p>';
+ else if(S.auth==='noconfig')h=S.cfgErr==='lib'?'<h1>No se pudo conectar</h1><p>No se ha podido cargar el servicio de acceso. Revisa tu conexión y recarga la página.</p><button class="pri" data-act="reload">Recargar</button>':'<h1>Falta configurar el acceso</h1><p>Esta copia de Mi gym aún no está conectada a Supabase. Rellena <code>config.js</code> con la URL y la clave pública (anon key) de tu proyecto, como explica el README.</p>';
+ else if(S.auth==='recovery')h=`<h1>Nueva contraseña</h1><p class="note">Elige una contraseña nueva para tu cuenta.</p>${msg}<form id="gf" data-gm="recovery">${pw('password','Nueva contraseña','new-password')}${pw('password2','Repite la contraseña','new-password')}<button class="pri wide"${dis}>${spin('Guardar contraseña')}</button></form>`;
+ else if(S.gmode==='signup')h=`<h1>Crea tu cuenta</h1><p class="note">Gratis. Tus rutinas, dieta y progreso, en cualquier dispositivo.</p>${msg}<form id="gf" data-gm="signup">
+  <label>Nombre<input name="name" autocomplete="given-name" required></label><label>Email<input type="email" name="email" autocomplete="email" required></label>
+  ${pw('password','Contraseña (mínimo 8 caracteres)','new-password')}${pw('password2','Repite la contraseña','new-password')}
+  <label class="chk"><input type="checkbox" name="terms" value="1"> Acepto que mis datos se guarden en mi cuenta para usar la app.</label>
+  <button class="pri wide"${dis}>${spin('Crear cuenta')}</button></form><p class="alt">¿Ya tienes cuenta? <button class="link" data-gmode="login">Inicia sesión</button></p>`;
+ else if(S.gmode==='reset')h=`<h1>Recuperar contraseña</h1><p class="note">Te enviaremos un enlace para crear una nueva.</p>${msg}<form id="gf" data-gm="reset"><label>Email<input type="email" name="email" autocomplete="email" required></label><button class="pri wide"${dis}>${spin('Enviar enlace')}</button></form><p class="alt"><button class="link" data-gmode="login">Volver a iniciar sesión</button></p>`;
+ else h=`<h1>Inicia sesión</h1><p class="note">Accede a tu cuenta para continuar.</p>${msg}<form id="gf" data-gm="login"><label>Email<input type="email" name="email" autocomplete="email" required></label>${pw('password','Contraseña','current-password').replace(' minlength="8"','')}
+  <p class="alt" style="text-align:end;margin:0"><button class="link" type="button" data-gmode="reset">¿Has olvidado tu contraseña?</button></p><button class="pri wide"${dis}>${spin('Iniciar sesión')}</button></form><p class="alt">¿No tienes cuenta? <button class="link" data-gmode="signup">Regístrate</button></p>`;
+ const keep={};document.querySelectorAll('#gf input[name]').forEach(i=>{if(i.type==='email'||i.type==='text')keep[i.name]=i.value});
+ $('#gform').innerHTML=h;
+ document.querySelectorAll('#gf input[name]').forEach(i=>{if(keep[i.name])i.value=keep[i.name]});
+}
+async function gateSubmit(form){
+ const f=Object.fromEntries(new FormData(form)),mode=form.dataset.gm,em=String(f.email||'').trim().toLowerCase();
+ const bad=x=>{S.gmsg={t:'err',x};renderGate()};
+ if(mode!=='recovery'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Introduce un email válido.');
+ if(mode==='signup'&&!String(f.name||'').trim())return bad('Escribe tu nombre.');
+ if(mode==='signup'||mode==='recovery'){if(String(f.password||'').length<8)return bad('La contraseña debe tener al menos 8 caracteres.');if(f.password!==f.password2)return bad('Las contraseñas no coinciden.')}
+ if(mode==='login'&&!f.password)return bad('Escribe tu contraseña.');
+ if(mode==='signup'&&!f.terms)return bad('Acepta la condición para crear la cuenta.');
+ S.gbusy=true;S.gmsg=null;renderGate();
+ const back=location.origin+location.pathname;
+ try{
+  if(mode==='login'){const {error}=await sb.auth.signInWithPassword({email:em,password:f.password});if(error)throw error}
+  else if(mode==='signup'){const {data,error}=await sb.auth.signUp({email:em,password:f.password,options:{data:{name:String(f.name).trim()},emailRedirectTo:back}});if(error)throw error;
+   if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)throw new Error('already registered');
+   if(!data.session){S.gmode='login';S.gmsg={t:'ok',x:'Cuenta creada. Te hemos enviado un email para confirmarla; después, inicia sesión.'}}}
+  else if(mode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:back});if(error)throw error;S.gmsg={t:'ok',x:'Si existe una cuenta con ese email, recibirás un enlace para cambiar la contraseña.'}}
+  else if(mode==='recovery'){const {error}=await sb.auth.updateUser({password:f.password});if(error)throw error;S.gbusy=false;const {data}=await sb.auth.getSession();S.auth='checking';await handleSession(data.session,true);toast('Contraseña actualizada');return}
+ }catch(e){S.gmsg={t:'err',x:authErr(e)}}
+ S.gbusy=false;renderGate();
+}
+async function boot(){
+ renderGate();
+ if(!/github\.io$|^localhost$|^127\.|^$/.test(location.hostname)){let n=0;while(!(window.claude&&window.claude.use)&&n<8){await new Promise(r=>setTimeout(r,200));n++}}
+ if(window.claude&&window.claude.use)bootClaude();else bootSb();
+}
 
 /* ---------- cálculos ---------- */
 function targets(){
@@ -350,13 +478,14 @@ function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return
 /* ---------- render ---------- */
 let wro=null;
 function render(fromData){
+ if(S.auth!=='in'){renderGate();return}
  const v=$('#view');
  if(fromData&&v.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
- $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button data-go="${k}" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join('');
- $('#sidefoot').textContent=S.mode==='db'?'Datos guardados en tu cuenta':'Datos guardados en este navegador';
+ $('#nav').innerHTML=VIEWS.filter(x=>x[0]!=='coach'||S.aiState!=='off').map(([k,l])=>`<button data-go="${k}" data-v="${k}"${S.view===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join('');
+ $('#sidefoot').innerHTML=S.mode==='db'?'Sesión con tu cuenta de Claude':`<span>${esc(S.user.name||'')}</span><small>${esc(S.user.email)}</small><button data-act="logout">Cerrar sesión</button>`;
  $('#exlist').innerHTML=allEx().map(n=>`<option value="${esc(n)}">`).join('');
  $('#foodlist').innerHTML=[...Object.keys(FOODS),...recentFoods().map(f=>f.name)].filter((x,i,a)=>a.indexOf(x)===i).map(n=>`<option value="${esc(n)}">`).join('');
- if(!S.loaded){v.innerHTML='<p class="note">Cargando tus datos…</p>';return}
+ if(!S.loaded){v.innerHTML=S.loadErr?'<div class="card empty"><p>No se pudieron cargar tus datos.</p><button class="pri" data-act="retry">Reintentar</button></div>':'<p class="note"><span class="dots">Cargando tus datos</span></p>';return}
  v.innerHTML=({inicio:vHome,coach:vCoach,entreno:vTrain,dieta:vDiet,progreso:vProg,perfil:vProfile})[S.view]();
  if(S.view==='coach'&&fromData!=='keep'){const c=$('.chat');if(c&&c.lastElementChild&&S.chat.length)c.lastElementChild.scrollIntoView({block:'nearest'})}
  if(wro){wro.disconnect();wro=null}
@@ -373,7 +502,7 @@ function vHome(){
  const h=new Date().getHours(),hi=h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches';
  const strip=[0,1,2,3,4,5,6].map(i=>{const k=addD(ws0,i);return `<div>${'LMXJVSD'[i]}<i class="${ws.some(w=>w.date===k)?'on':''}"></i></div>`}).join('');
  const tip=S.tip&&S.tip.date===TODAY()?S.tip.text:'';
- return ph(`${hi}${p.name?', '+esc(p.name):''}`,esc(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})),`<button class="pri" data-act="l-new">${'Registrar entreno'}</button>`)+
+ return ph(`${hi}${(p.name||S.user.name)?', '+esc(p.name||S.user.name):''}`,esc(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})),`<button class="pri" data-act="l-new">${'Registrar entreno'}</button>`)+
  (p.goal?'':`<div class="card"><header><div><h2>Configura tu perfil</h2><p>Con tu peso, altura, edad y objetivo calculo tus calorías y macros, y el coach te da consejos a medida.</p></div><button class="pri" data-go="perfil">Completar perfil</button></header></div>`)+
  `<div class="kpis">
   <div class="kpi"><span>Entrenos esta semana</span><b>${wk}${goal?` <small>/ ${goal}</small>`:''}</b><div class="week">${strip}</div></div>
@@ -395,7 +524,7 @@ function vHome(){
 
 /* Coach */
 function vCoach(){
- if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>El coach de IA solo funciona cuando abres la app dentro de Claude con tu sesión iniciada. El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
+ if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>El coach de IA solo está disponible cuando abres la app dentro de Claude. El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
  const t=targets(),d=tot(DAY(TODAY()).items);
  return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.',S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
@@ -564,7 +693,8 @@ function vProfile(){
  <div class="row" style="margin-bottom:24px"><button class="pri" data-act="p-save">Guardar perfil</button></div>
  <div class="card"><header><div><h2>Copia de seguridad</h2><p>Copia todos tus datos como texto o restaura una copia anterior.</p></div><button class="ghost sm" data-act="bk-copy">Copiar datos</button></header>
  <textarea id="bkin" rows="3" placeholder="Pega aquí una copia para restaurarla"></textarea><button class="sm" data-act="bk-load" style="margin-top:8px">Restaurar copia</button>
- <p class="note">${S.mode==='db'?'Tus datos se guardan en tu cuenta de Claude y solo tú puedes verlos.':'Tus datos se guardan solo en este navegador. Haz copias de vez en cuando.'}</p></div>`;
+ <p class="note">Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p></div>
+ ${S.mode==='sb'?`<div class="card"><header><div><h2>Cuenta</h2><p>${esc(S.user.email)}</p></div><button class="danger" data-act="logout">Cerrar sesión</button></header></div>`:''}`;
 }
 
 /* ---------- IA ---------- */
@@ -590,7 +720,7 @@ async function send(text){
  const last=S.chat[S.chat.length-1];abort=new AbortController();
  try{const r=await S.ai(msgs,{cache:false,signal:abort.signal,tools,onText:({text})=>{last.content=text;const el=$('#mlast');if(el)el.innerHTML=md(text)}});last.content=r.text||last.content}
  catch(e){if(abort&&abort.signal.aborted)last.content=(last.content||'')+'\n\n*(Respuesta detenida)*';else last.content=(last.content?last.content+'\n\n':'')+aiErr(e)}
- S.busy=false;abort=null;ls.set('gym.chat',S.chat.slice(-40));render('keep');$('#cin')?.focus();
+ S.busy=false;abort=null;ls.set(CH(),S.chat.slice(-40));render('keep');$('#cin')?.focus();
 }
 async function generate(){
  const req=($('#greq')?.value||'').trim();S.genReq=req;if(S.genBusy||!S.ai)return;S.genBusy=true;S.gen=null;render();
@@ -633,7 +763,7 @@ const A={
  tip:tipGen,
  chip:b=>send(b.textContent),
  stop:()=>abort&&abort.abort(),
- newchat:async()=>{if(await ask('¿Empezar una conversación nueva? Se borrará la actual.','Empezar')){S.chat=[];ls.set('gym.chat',[]);render()}},
+ newchat:async()=>{if(await ask('¿Empezar una conversación nueva? Se borrará la actual.','Empezar')){S.chat=[];ls.set(CH(),[]);render()}},
  'open-r':b=>{S.view='entreno';S.sub.entreno='rutinas';try{location.hash='entreno'}catch(e){}S.sel=b.dataset.id;S.log=null;S.editing=null;render();window.scrollTo(0,0)},
  back:()=>{S.sel=null;render()},
  'new-r':()=>{S.view='entreno';try{location.hash='entreno'}catch(e){}S.editing={isNew:true,id:uid(),name:'',exercises:[{name:'',sets:3,reps:'10'}]};render()},
@@ -692,6 +822,9 @@ const A={
   const b=BW();if(b[b.length-1].date===d){const p={...P(),kind:'profile',id:'profile',weight:String(r1(kg))};await put(p)}render();toast('Peso guardado')},
  'bw-del':async b=>{if(await ask('¿Borrar este registro de peso?','Borrar')){await del(b.dataset.id);render()}},
  'p-save':async()=>{const p={...P(),kind:'profile',id:'profile'};document.querySelectorAll('[data-pf]').forEach(el=>p[el.dataset.pf]=el.value.trim());await put(p);render();toast('Perfil guardado')},
+ logout:async()=>{if(!await ask('¿Cerrar sesión en este dispositivo?','Cerrar sesión'))return;try{await sb.auth.signOut()}catch(e){}handleSession(null)},
+ retry:()=>loadSb(),
+ reload:()=>location.reload(),
  'bk-copy':async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'mi-gym',v:2,all:S.all,routines:S.routines}));toast('Datos copiados al portapapeles')}catch(e){const t=$('#bkin');t.value=JSON.stringify({app:'mi-gym',v:2,all:S.all,routines:S.routines});t.select();toast('Copia el texto seleccionado')}},
  'bk-load':async()=>{let o;try{o=JSON.parse($('#bkin').value)}catch(e){toast('El texto no es una copia válida');return}
   if(!o||o.app!=='mi-gym'||typeof o.all!=='object'){toast('El texto no es una copia válida');return}
@@ -699,6 +832,7 @@ const A={
   for(const v of Object.values(o.all))if(v&&v.id&&v.kind)await put(v);for(const r of (o.routines||[]))if(r&&r.id)await put(r,'r');render();toast('Copia restaurada')}
 };
 document.addEventListener('click',e=>{
+ const gm=e.target.closest('[data-gmode]');if(gm){e.preventDefault();S.gmode=gm.dataset.gmode;S.gmsg=null;renderGate();$('#gf input')?.focus();return}
  const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go);return}
  const b=e.target.closest('[data-act]');if(b&&!b.disabled&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}
 });
@@ -719,14 +853,14 @@ document.addEventListener('change',e=>{
  if(t.dataset.lf==='rsel'&&S.log){const r=S.routines.find(x=>x.id===t.value);S.log.routine=r?r.name:'Entreno libre';
   if(r&&!S.log.exercises.some(e=>e.sets.some(s=>num(s.reps)>0&&s.kg!=='')))S.log.exercises=r.exercises.map(x=>exFrom(x.name,x.sets,x.reps));render()}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='cf'){e.preventDefault();send($('#cin').value)}});
+document.addEventListener('submit',e=>{if(e.target.id==='gf'){e.preventDefault();if(!S.gbusy)gateSubmit(e.target);return}if(e.target.id==='cf'){e.preventDefault();send($('#cin').value)}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('#modal').hidden)$('#mno').click();
  if(e.target.id==='cin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(e.target.value)}
  if(e.target.id==='lnew'&&e.key==='Enter'){e.preventDefault();A['l-addex']()}
  if(e.target.dataset&&e.target.dataset.ff&&e.key==='Enter'){e.preventDefault();A['f-add']()}
 });
-render();bootDb();bootAi();
+boot();
 }
 </script>
 </body>
