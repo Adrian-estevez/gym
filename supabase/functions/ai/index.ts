@@ -38,6 +38,7 @@ async function rest(path: string, init: RequestInit = {}) {
 async function callAnthropic(key: string, system: string, msgs: any[], max: number) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(100000),
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: Deno.env.get('AI_MODEL_ANTHROPIC') || 'claude-sonnet-5-5', max_tokens: max, ...(system ? { system } : {}), messages: msgs }),
   });
@@ -48,16 +49,20 @@ async function callAnthropic(key: string, system: string, msgs: any[], max: numb
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Si un modelo está saturado (429/500/503), prueba con el siguiente.
-const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite')
+const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
+const START = () => Date.now();
 async function callGemini(key: string, system: string, msgs: any[], json: boolean) {
   let last: any = null;
+  const t0 = START();
   for (let i = 0; i < GEMINI_MODELS.length; i++) {
-    try { return await callGeminiModel(GEMINI_MODELS[i], key, system, msgs, json); }
+    const left = 110000 - (Date.now() - t0);   // margen bajo el límite de Supabase
+    if (left < 8000) break;
+    try { return await callGeminiModel(GEMINI_MODELS[i], key, system, msgs, json, Math.min(55000, left)); }
     catch (e: any) {
       last = e;
-      const busy = [429, 500, 503, 504].includes(e?.status) || /overload|high demand|unavailable|exhausted/i.test(e?.message || '');
+      const busy = [408, 429, 500, 503, 504].includes(e?.status) || /overload|high demand|unavailable|exhausted|timeout|abort/i.test(e?.message || '');
       const gone = e?.status === 404 || /not found|not supported/i.test(e?.message || '');
       if (!busy && !gone) throw e;
       if (busy) await sleep(800 * (i + 1));
@@ -69,16 +74,21 @@ async function callGemini(key: string, system: string, msgs: any[], json: boolea
   throw last || { status: 502, message: 'No se pudo contactar con Gemini' };
 }
 
-async function callGeminiModel(model: string, key: string, system: string, msgs: any[], json: boolean) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+async function callGeminiModel(model: string, key: string, system: string, msgs: any[], json: boolean, timeoutMs: number) {
+  const thinking = /2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+  let r: Response;
+  try {
+  r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
       contents: msgs.map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 8192, ...(json ? { responseMimeType: 'application/json' } : {}) },
+      generationConfig: { maxOutputTokens: 6000, ...thinking, ...(json ? { responseMimeType: 'application/json' } : {}) },
     }),
   });
+  } catch (e: any) { throw { status: 504, message: 'timeout ' + model }; }
   const d = await r.json();
   if (!r.ok) throw { status: r.status, message: d?.error?.message || 'Error del proveedor de IA' };
   return (d.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || '').join('');
