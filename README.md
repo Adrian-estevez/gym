@@ -46,14 +46,22 @@ Al final te da la dirección de la app. La contraseña de la base de datos se gu
 
 Por defecto, Supabase pide confirmar el email al registrarse. Puedes desactivarlo en *Authentication* → *Providers* → *Email* → *Confirm email*. El servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora; para muchos usuarios, configura tu propio SMTP en *Authentication* → *Emails*.
 
+## Generador experto (sin IA, funciona en cualquier móvil)
+
+En *Entreno → Generar plan* y *Dieta → Plan de dieta* hay un generador que funciona en cualquier dispositivo, al instante y sin conexión:
+
+- **Entreno**: elige el reparto según los días (cuerpo completo, torso/pierna, empuje/tirón/pierna…), los ejercicios según el material, las series y repeticiones según el objetivo y el nivel, y sustituye ejercicios si hay molestias de rodilla, hombro o espalda.
+- **Dieta**: monta un menú con la base de alimentos y cuadra las cantidades con tus calorías y macros, respetando preferencias (vegetariano, vegano, sin lactosa, sin gluten, sin pescado).
+
 ## IA en el propio dispositivo (gratis, sin claves)
 
 Cualquier usuario puede activar en *Perfil → Inteligencia artificial* una IA que funciona dentro de su navegador con [WebLLM](https://github.com/mlc-ai/web-llm):
 
+- **Móvil**: Qwen3.5 0,8B, unos 0,5 GB de descarga; recomendado en teléfonos.
 - **Ligero**: Qwen3.5 2B, unos 1,3 GB de descarga.
 - **Potente**: Qwen3.5 4B, unos 2,5 GB de descarga; necesita una gráfica con unos 4 GB de memoria.
 
-Se descarga una sola vez y queda guardado en el navegador. No necesita claves ni servidor, no consume tu cuota y los datos no salen del equipo. Necesita un navegador con WebGPU (Chrome o Edge actualizados en ordenador; en móviles suele no funcionar o ir lento). Las respuestas son más sencillas que las de Gemini o Claude.
+Se descarga una sola vez y queda guardado en el navegador. No necesita claves ni servidor, no consume tu cuota y los datos no salen del equipo. Necesita un navegador con WebGPU: Chrome o Edge actualizados en ordenador, Chrome en Android recientes o Safari en iOS 26 o posterior. Las respuestas son más sencillas que las de Gemini o Claude.
 
 ## Quién puede usar la IA del servidor
 

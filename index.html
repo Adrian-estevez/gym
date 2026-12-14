@@ -86,7 +86,7 @@ label.chk input{width:20px;min-height:20px;height:20px;margin:1px 0 0;accent-col
 .gmsg{padding:10px 14px;border-radius:10px;font-size:14.5px;margin:16px 0 0}
 .gmsg.err{background:var(--accs);color:var(--acc)}
 .gmsg.ok{background:light-dark(#e3f6ef,#12302a);color:var(--fat)}
-.side-foot{display:flex;flex-direction:column;gap:2px}
+@media(min-width:861px){.side-foot{display:flex;flex-direction:column;gap:2px}}
 .side-foot span{color:#fff;font-weight:600;font-size:14px}
 .side-foot small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-foot button{margin-top:10px;background:rgba(255,255,255,.07);color:#e9ebf0;min-height:38px;font-size:14px}
@@ -298,7 +298,7 @@ const VIEWS=[['inicio','Inicio'],['coach','Coach IA'],['entreno','Entreno'],['di
 const MEALS=['Desayuno','Comida','Merienda','Cena','Snacks'];
 const COMMON=['Press banca','Press inclinado con mancuernas','Sentadilla','Sentadilla búlgara','Peso muerto','Peso muerto rumano','Press militar','Remo con barra','Remo con mancuerna','Dominadas','Jalón al pecho','Fondos','Prensa','Zancadas','Hip thrust','Curl femoral','Extensión de cuádriceps','Elevación de gemelos','Elevaciones laterales','Face pull','Curl bíceps','Curl martillo','Extensión tríceps','Press francés','Aperturas','Plancha','Abdominales'];
 /* valores aproximados por 100 g: kcal, proteína, hidratos, grasa */
-const FOODS={'Pechuga de pollo':[165,31,0,3.6],'Pechuga de pavo':[135,30,0,1.5],'Ternera magra':[158,26,0,6],'Carne picada 5%':[137,21,0,5],'Jamón serrano':[241,31,0,13],'Salmón':[208,20,0,13],'Atún al natural':[116,26,0,1],'Merluza':[76,17,0,0.8],'Huevo (1 ud ≈ 60 g)':[143,12.6,0.7,9.5],'Claras de huevo':[52,11,0.7,0.2],'Tofu':[76,8,1.9,4.8],'Yogur griego 0%':[59,10,3.6,0.4],'Queso fresco batido 0%':[46,8,3.5,0.2],'Leche semidesnatada':[46,3.3,4.8,1.6],'Queso curado':[390,25,1,32],'Proteína whey (1 cacito ≈ 30 g)':[400,80,8,6],'Arroz blanco cocido':[130,2.7,28,0.3],'Arroz integral cocido':[123,2.7,26,1],'Pasta cocida':[158,5.8,31,0.9],'Avena':[389,16.9,66,6.9],'Pan integral':[247,13,41,3.4],'Pan blanco':[265,9,49,3.2],'Patata cocida':[87,1.9,20,0.1],'Boniato asado':[90,2,21,0.2],'Lentejas cocidas':[116,9,20,0.4],'Garbanzos cocidos':[164,8.9,27,2.6],'Plátano (1 ud ≈ 120 g)':[89,1.1,23,0.3],'Manzana (1 ud ≈ 180 g)':[52,0.3,14,0.2],'Fresas':[32,0.7,7.7,0.3],'Arándanos':[57,0.7,14,0.3],'Brócoli':[34,2.8,7,0.4],'Espinacas':[23,2.9,3.6,0.4],'Tomate':[18,0.9,3.9,0.2],'Ensalada mixta':[20,1.2,3.5,0.2],'Aguacate':[160,2,8.5,14.7],'Aceite de oliva (1 cda ≈ 10 g)':[884,0,0,100],'Almendras':[579,21,22,50],'Nueces':[654,15,14,65],'Crema de cacahuete':[588,25,20,50],'Hummus':[166,8,14,10],'Chocolate negro 85%':[600,10,20,46],'Miel':[304,0.3,82,0]};
+const FOODS={'Pechuga de pollo':[165,31,0,3.6],'Pechuga de pavo':[135,30,0,1.5],'Ternera magra':[158,26,0,6],'Carne picada 5%':[137,21,0,5],'Jamón serrano':[241,31,0,13],'Salmón':[208,20,0,13],'Atún al natural':[116,26,0,1],'Merluza':[76,17,0,0.8],'Huevo (1 ud ≈ 60 g)':[143,12.6,0.7,9.5],'Claras de huevo':[52,11,0.7,0.2],'Tofu':[76,8,1.9,4.8],'Yogur griego 0%':[59,10,3.6,0.4],'Queso fresco batido 0%':[46,8,3.5,0.2],'Leche semidesnatada':[46,3.3,4.8,1.6],'Queso curado':[390,25,1,32],'Proteína whey (1 cacito ≈ 30 g)':[400,80,8,6],'Proteína vegetal en polvo (1 cacito ≈ 30 g)':[380,78,6,7],'Arroz blanco cocido':[130,2.7,28,0.3],'Arroz integral cocido':[123,2.7,26,1],'Pasta cocida':[158,5.8,31,0.9],'Avena':[389,16.9,66,6.9],'Pan integral':[247,13,41,3.4],'Pan blanco':[265,9,49,3.2],'Patata cocida':[87,1.9,20,0.1],'Boniato asado':[90,2,21,0.2],'Lentejas cocidas':[116,9,20,0.4],'Garbanzos cocidos':[164,8.9,27,2.6],'Plátano (1 ud ≈ 120 g)':[89,1.1,23,0.3],'Manzana (1 ud ≈ 180 g)':[52,0.3,14,0.2],'Fresas':[32,0.7,7.7,0.3],'Arándanos':[57,0.7,14,0.3],'Brócoli':[34,2.8,7,0.4],'Espinacas':[23,2.9,3.6,0.4],'Tomate':[18,0.9,3.9,0.2],'Ensalada mixta':[20,1.2,3.5,0.2],'Aguacate':[160,2,8.5,14.7],'Aceite de oliva (1 cda ≈ 10 g)':[884,0,0,100],'Almendras':[579,21,22,50],'Nueces':[654,15,14,65],'Crema de cacahuete':[588,25,20,50],'Hummus':[166,8,14,10],'Chocolate negro 85%':[600,10,20,46],'Miel':[304,0.3,82,0]};
 const CHIPS=['Créame una rutina de 4 días para ganar músculo','¿Cuántas calorías y proteína necesito?','Analiza mi semana: entreno y alimentación','Hazme un menú para hoy con mis macros','Hoy tengo 30 minutos, ¿qué entreno?','¿Cómo mejoro mi press banca?'];
 const SYS='Eres un entrenador personal y nutricionista deportivo experto, profesional y cercano, dentro de la app "Mi gym". Responde siempre en español, de forma práctica y concisa (unas 250 palabras como máximo salvo que te pidan más). Usa listas cortas y **negritas** para lo clave; no uses tablas. Basa los consejos en el perfil, los objetivos nutricionales, el registro de entrenos y el diario de comidas del usuario, y cita sus datos cuando existan. Herramientas: save_routine para guardar rutinas (una llamada por día distinto); add_food para apuntar comidas en su diario si lo pide; save_diet_plan para guardar un plan de dieta de un día. Tras usar una herramienta, resume lo guardado. Los valores nutricionales son estimaciones. No hagas diagnósticos médicos: ante dolor persistente, lesión, patologías o trastornos de la conducta alimentaria, recomienda consultar a un profesional sanitario.';
 
@@ -307,7 +307,8 @@ const SYS_LOCAL='Eres un entrenador personal y nutricionista deportivo experto d
 const SYSX=()=>S.ai&&S.ai.local?SYS_LOCAL:SYS+KNOW;
 const CTX=()=>context(!!(S.ai&&S.ai.local));
 const WEBLLM='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
-const LMODELS={lite:{id:'Qwen3.5-2B-q4f16_1-MLC',name:'Ligero',size:'≈1,3 GB',note:'Más rápido. Para casi cualquier ordenador con gráfica integrada reciente.'},pro:{id:'Qwen3.5-4B-q4f16_1-MLC',name:'Potente',size:'≈2,5 GB',note:'Mejores respuestas. Necesita una gráfica con unos 4 GB de memoria.'}};
+const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+const LMODELS={mini:{id:'Qwen3.5-0.8B-q4f16_1-MLC',name:'Móvil',size:'≈0,5 GB',note:'Pensado para móviles y equipos modestos. Respuestas más simples.'},lite:{id:'Qwen3.5-2B-q4f16_1-MLC',name:'Ligero',size:'≈1,3 GB',note:'Más rápido. Para casi cualquier ordenador con gráfica integrada reciente.'},pro:{id:'Qwen3.5-4B-q4f16_1-MLC',name:'Potente',size:'≈2,5 GB',note:'Mejores respuestas. Necesita una gráfica con unos 4 GB de memoria.'}};
 const S={auth:'checking',local:{pref:ls.get('gym.localai',null),state:'idle',progress:0,text:'',err:'',gpu:null},aiMode:ls.get('gym.aimode',null),gmode:'login',gmsg:null,gbusy:false,user:null,loadErr:false,all:{},routines:[],loaded:false,mode:'',view:'inicio',sub:{entreno:'rutinas',dieta:'hoy'},sel:null,editing:null,log:null,month:(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(),prog:ls.get('gym.prog',''),chat:[],busy:false,gen:null,genBusy:false,genReq:'',ai:null,aiState:'loading',dday:TODAY(),ff:{meal:'Desayuno',name:'',g:'',kcal:'',p:'',c:'',f:''},faiBusy:false,fai:'',planBusy:false,planReq:'',tip:ls.get('gym.tip',null),tipBusy:false};
 let rcol=null,wcol=null,abort=null;
 const hv=location.hash.slice(1);if(VIEWS.some(v=>v[0]===hv))S.view=hv;
@@ -613,7 +614,7 @@ function vHome(){
   <div class="card"><header><div><h2>Nutrición de hoy</h2><p>${day.items.length} alimentos registrados</p></div><button class="sm" data-act="go-diet">Abrir diario</button></header>
    <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">${ring(d.kcal,t.kcal)}<div class="mb" style="flex:1">${mbar('Proteína',d.p,t.p,'g','--pro')}${mbar('Hidratos',d.c,t.c,'g','--carb')}${mbar('Grasa',d.f,t.f,'g','--fat')}${mbar('Agua',day.water||0,t.water,'ml','--pro')}</div></div></div>
   <div class="card"><header><div><h2>Próximo entreno</h2><p>${lw?`Último: ${esc(lw.routine)}, ${esc(fd(lw.date))}`:'Aún no has registrado entrenos'}</p></div></header>
-   ${nr?`<h3 style="font-size:22px">${esc(nr.name)}</h3><p class="note">${esc(nr.exercises.map(e=>`${e.name} ${e.sets}×${e.reps}`).join(' · '))}</p><br><div class="row"><button class="pri" data-act="log-r" data-id="${esc(nr.id)}">Registrar sesión</button><button class="ghost" data-act="open-r" data-id="${esc(nr.id)}">Ver rutina</button></div>`:`<div class="empty">No tienes rutinas.<br><br><button class="pri" data-act="${S.ai?'go-gen':'new-r'}">${S.ai?'Crear plan con IA':'Crear rutina'}</button></div>`}</div>
+   ${nr?`<h3 style="font-size:22px">${esc(nr.name)}</h3><p class="note">${esc(nr.exercises.map(e=>`${e.name} ${e.sets}×${e.reps}`).join(' · '))}</p><br><div class="row"><button class="pri" data-act="log-r" data-id="${esc(nr.id)}">Registrar sesión</button><button class="ghost" data-act="open-r" data-id="${esc(nr.id)}">Ver rutina</button></div>`:`<div class="empty">No tienes rutinas.<br><br><button class="pri" data-act="go-gen">Crear mi plan</button></div>`}</div>
   ${S.ai?`<div class="card tip"><header><h2>Consejo del día</h2></header>${tip?md(tip):'<p>Un consejo breve basado en tus datos de hoy: entreno, comida y descanso.</p>'}<button data-act="tip" ${S.tipBusy?'disabled':''}>${S.tipBusy?'<span class="dots">Pensando</span>':tip?'Otro consejo':'Generar consejo'}</button></div>`:''}
   <div class="card"><header><h2>Accesos rápidos</h2></header><div class="qa">
    <button data-act="l-new">${ico('entreno')}Registrar entreno</button><button data-act="go-diet">${ico('dieta')}Añadir comida</button>
@@ -640,7 +641,7 @@ function vCoach(){
 
 /* Entreno */
 function vTrain(){
- const seg=`<div class="seg">${[['rutinas','Rutinas'],['registro','Registro'],['generar','Generar plan']].filter(x=>x[0]!=='generar'||S.ai).map(([k,l])=>`<button data-act="sub" data-k="entreno" data-s="${k}" aria-pressed="${S.sub.entreno===k}">${l}</button>`).join('')}</div>`;
+ const seg=`<div class="seg">${[['rutinas','Rutinas'],['registro','Registro'],['generar','Generar plan']].map(([k,l])=>`<button data-act="sub" data-k="entreno" data-s="${k}" aria-pressed="${S.sub.entreno===k}">${l}</button>`).join('')}</div>`;
  if(S.editing)return vEdit();
  if(S.log)return vLogForm();
  const r=S.sel&&S.routines.find(x=>x.id===S.sel);
@@ -649,13 +650,13 @@ function vTrain(){
    <small>${e.rest?'Descanso '+esc(e.rest)+' · ':''}${p?'Última vez: '+esc(p.map(s=>s.kg+'×'+s.reps).join(' · ')):'Sin registros aún'}${e.tip?'<br>'+esc(e.tip):''}</small>
    ${S.ai?`<button class="sm ghost" data-act="tech" data-n="${esc(e.name)}">Técnica y consejos</button>`:''}</li>`}).join('')}</ul></div>
   <div class="row">${S.ai?'<button data-act="improve">Mejorar con IA</button>':''}<button class="danger" data-act="del-r">Eliminar rutina</button></div>`;
- const sub=S.sub.entreno==='generar'&&!S.ai?'rutinas':S.sub.entreno;
+ const sub=S.sub.entreno;
  if(sub==='registro')return ph('Entreno','Tu registro de sesiones','<button class="pri" data-act="l-new">Registrar entreno</button>')+seg+vRegistro();
- if(sub==='generar')return ph('Entreno','Diseña un plan semanal con IA')+seg+vGen();
+ if(sub==='generar')return ph('Entreno','Diseña tu plan semanal')+seg+vGen();
  const rs=RT();
  return ph('Entreno','Tu biblioteca de rutinas',`<button class="ghost" data-act="new-r">Nueva rutina</button>`)+seg+
   (rs.length?`<div class="grid">${rs.map(r=>`<button class="rt" data-act="open-r" data-id="${esc(r.id)}"><span class="tag">${r.exercises.length} ejercicios</span><b>${esc(r.name)}</b><span>${esc(r.exercises.slice(0,4).map(e=>e.name).join(', '))}${r.exercises.length>4?'…':''}</span></button>`).join('')}</div>`:
-  `<div class="card empty"><p>Todavía no tienes rutinas.</p><div class="row" style="justify-content:center">${S.ai?'<button class="pri" data-act="sub" data-k="entreno" data-s="generar">Generar plan con IA</button>':''}<button class="ghost" data-act="new-r">Crear a mano</button></div></div>`);
+  `<div class="card empty"><p>Todavía no tienes rutinas.</p><div class="row" style="justify-content:center"><button class="pri" data-act="sub" data-k="entreno" data-s="generar">Generar mi plan</button><button class="ghost" data-act="new-r">Crear a mano</button></div></div>`);
 }
 function vEdit(){const E=S.editing;return ph(E.isNew?'Nueva rutina':'Editar rutina','')+`<div class="card">
  <label>Nombre<input data-ef="name" value="${esc(E.name)}" placeholder="Ej. Torso A"></label><br>
@@ -663,9 +664,10 @@ function vEdit(){const E=S.editing;return ph(E.isNew?'Nueva rutina':'Editar ruti
  ${E.exercises.map((x,i)=>`<div class="er"><input list="exlist" data-ef="n" data-i="${i}" value="${esc(x.name)}" placeholder="Ejercicio" aria-label="Ejercicio ${i+1}"><input inputmode="numeric" data-ef="s" data-i="${i}" value="${esc(x.sets)}" aria-label="Series"><input data-ef="r" data-i="${i}" value="${esc(x.reps)}" aria-label="Repeticiones"><button class="x" data-act="ed-rm" data-i="${i}" aria-label="Quitar">×</button></div>`).join('')}
  <button class="ghost" data-act="ed-add">+ Ejercicio</button></div>
  <div class="row"><button class="pri" data-act="ed-save">Guardar rutina</button><button class="ghost" data-act="ed-cancel">Cancelar</button></div>`}
-function vGen(){return `<div class="card gen"><h2>¿Qué plan quieres?</h2><p class="note">El coach usa tu perfil (objetivo, nivel, días, material y lesiones).</p>
+function vGen(){const p=P();return `<div class="card gen"><h2>¿Qué plan quieres?</h2><p class="note">Uso tu perfil: ${esc([p.goal,p.level&&p.level.split(' ')[0],p.days&&p.days+' días',p.equip].filter(Boolean).join(' · ')||'complétalo en Perfil para afinar el plan')}.</p>
  <textarea id="greq" rows="3" placeholder="Ej. 4 días para ganar masa muscular con barra y mancuernas, 60 minutos por sesión">${esc(S.genReq)}</textarea>
- <button class="pri" data-act="gen" ${S.genBusy?'disabled':''}>${S.genBusy?'<span class="dots">Diseñando tu plan</span>':'Generar plan'}</button></div>
+ <div class="row">${S.ai?`<button class="pri" data-act="gen" ${S.genBusy?'disabled':''}>${S.genBusy?'<span class="dots">Diseñando tu plan</span>':'Generar con IA'}</button>`:''}<button class="${S.ai?'ghost" style="color:#fff;border-color:rgba(255,255,255,.3)':'pri'}" data-act="gen-x2">${S.ai?'Generador rápido (sin IA)':'Generar plan'}</button></div>
+ <p class="note">${S.ai?'El generador rápido usa reglas de entrenador: instantáneo y sin conexión.':'Plan creado con reglas de entrenador profesional según tu perfil. Funciona en cualquier dispositivo, al instante.'}</p></div>
  ${S.gen?`<div class="card"><header><div><h2>Propuesta</h2>${S.gen.plan?`<p>${esc(S.gen.plan)}</p>`:''}</div><div class="row"><button class="pri" data-act="gen-all">Guardar todas</button><button class="ghost" data-act="gen-x">Descartar</button></div></header>
  ${S.gen.routines.map((r,i)=>`<details open><summary>${esc(r.name)} <span>· ${r.exercises.length} ejercicios${r.notes?' · '+esc(r.notes):''}</span></summary><ul>${r.exercises.map(e=>`<li><b>${esc(e.name)}</b> ${esc(e.sets)}×${esc(e.reps)}${e.rest?' · '+esc(e.rest):''}${e.tip?' — '+esc(e.tip):''}</li>`).join('')}</ul><button class="sm" data-act="gen-one" data-i="${i}">Guardar esta</button></details>`).join('')}</div>`:''}`}
 function vRegistro(){
@@ -719,13 +721,14 @@ function vDiary(){
 }
 function vPlan(){
  const pl=PLAN(),t=targets();
- return `${S.ai?`<div class="card gen"><h2>Generar plan de dieta</h2><p class="note">Ajustado a ${nf(t.kcal)} kcal · P ${t.p} g · H ${t.c} g · G ${t.f} g${P().diet?' · '+esc(P().diet):''}.</p>
+ return `${`<div class="card gen"><h2>Generar plan de dieta</h2><p class="note">Ajustado a ${nf(t.kcal)} kcal · P ${t.p} g · H ${t.c} g · G ${t.f} g${P().diet?' · '+esc(P().diet):''}.</p>
  <textarea id="preq" rows="2" placeholder="Preferencias para este plan: ej. comida de táper, sin lactosa, 4 comidas, presupuesto bajo">${esc(S.planReq)}</textarea>
- <button class="pri" data-act="plan-gen" ${S.planBusy?'disabled':''}>${S.planBusy?'<span class="dots">Preparando tu menú</span>':pl?'Generar otro plan':'Generar plan'}</button></div>`:''}
+ <div class="row">${S.ai?`<button class="pri" data-act="plan-gen" ${S.planBusy?'disabled':''}>${S.planBusy?'<span class="dots">Preparando tu menú</span>':'Generar con IA'}</button>`:''}<button class="${S.ai?'ghost" style="color:#fff;border-color:rgba(255,255,255,.3)':'pri'}" data-act="plan-x2">${S.ai?'Generador rápido (sin IA)':pl?'Generar otro plan':'Generar plan'}</button></div>
+ <p class="note">${S.ai?'El generador rápido cuadra tus macros con la base de alimentos al instante.':'Menú calculado al instante con tu base de alimentos, ajustado a tus calorías y macros. Funciona en cualquier dispositivo.'}</p></div>`}
  ${pl?`<div class="card"><header><div><h2>Tu plan actual</h2><p>${esc(pl.notes||'')}${pl.created?' · creado el '+esc(fd(ymd(new Date(pl.created)))):''}</p></div></header>
  ${(()=>{const all=pl.meals.flatMap(m=>m.items),q=tot(all);return `<div class="macro3"><div><b>${nf(q.kcal)}</b><span>kcal</span></div><div><b>${nf(q.p)} g</b><span>proteína</span></div><div><b>${nf(q.c)} / ${nf(q.f)} g</b><span>hidratos / grasa</span></div></div><br>`})()}
  ${pl.meals.map((m,i)=>{const q=tot(m.items);return `<div class="meal"><div>${esc(m.meal)}<span>${nf(q.kcal)} kcal · P ${nf(q.p)} g</span></div>${m.items.map(it=>`<div class="fi" style="grid-template-columns:minmax(0,1fr) auto"><div>${esc(it.name)}<small>${it.g?it.g+' g · ':''}P ${it.p} · H ${it.c} · G ${it.f}</small></div><b>${nf(it.kcal)} kcal</b></div>`).join('')}<button class="sm ghost" data-act="plan-add" data-i="${i}">Añadir al diario de hoy</button></div>`}).join('')}
- <br><button class="danger sm" data-act="plan-del">Borrar plan</button></div>`:`<div class="card empty">${S.ai?'Aún no tienes un plan. Genera uno arriba.':'Aún no tienes un plan de dieta. Con el coach de IA (dentro de Claude) puedes generar uno.'}</div>`}`;
+ <br><button class="danger sm" data-act="plan-del">Borrar plan</button></div>`:`<div class="card empty">Aún no tienes un plan. Genera uno arriba.</div>`}`;
 }
 function vTargets(){
  const t=targets(),p=P(),o=p.override||{};
@@ -800,13 +803,13 @@ function vProfile(){
 function vLocalCard(){
  const L=S.local;
  if(L.gpu===null)return '<p class="note">Comprobando si tu dispositivo puede ejecutar IA…</p>';
- if(!L.gpu)return '<h3>IA en este dispositivo</h3><p class="note">Este navegador no puede ejecutar IA localmente (necesita WebGPU). Prueba con Chrome o Edge actualizados en un ordenador.</p>';
+ if(!L.gpu)return `<h3>IA en este dispositivo</h3><p class="note">Este navegador no puede ejecutar IA localmente (necesita WebGPU). ${IS_MOBILE?'En Android, prueba con Chrome actualizado; en iPhone, con iOS 26 o posterior en Safari.':'Prueba con Chrome o Edge actualizados.'} Mientras tanto, los planes de entreno y dieta funcionan igualmente con el generador rápido.</p>`;
  const on=L.pref&&LMODELS[L.pref],usingLocal=S.ai&&S.ai.local,server=S.aiAccess&&(S.aiAccess.access==='shared'||S.aiAccess.access==='own');
  const st=!on?'':L.state==='loading'?`Descargando y preparando… ${Math.round(L.progress*100)} %`:L.state==='ready'?'Lista y cargada':L.state==='error'?'Error: '+esc(L.err.slice(0,140)):'Activada. Se carga al usarla por primera vez en cada visita.';
  return `<h3>IA en este dispositivo</h3><p class="note" style="margin-bottom:10px">Funciona dentro de tu navegador: gratis, sin claves y tus datos no salen de tu equipo. Se descarga una vez y queda guardada.</p>
  ${on?`<p><b>Modelo ${esc(LMODELS[L.pref].name)}</b> (${LMODELS[L.pref].size}) · ${st}</p>
   <div class="row">${L.state!=='ready'&&L.state!=='loading'?'<button class="pri sm" data-act="local-load">Cargar ahora</button>':''}${server?`<button class="sm ghost" data-act="local-mode">${usingLocal?'Usar la IA del servidor':'Usar la IA del dispositivo'}</button>`:''}<button class="danger sm" data-act="local-off">Desactivar y borrar descarga</button></div>`
- :`<div class="grid" style="margin:0 0 4px">${Object.entries(LMODELS).map(([k,m])=>`<button class="rt" data-act="local-on" data-k="${k}"><b>${m.name}</b><span>${m.size} · ${m.note}</span></button>`).join('')}</div><p class="note">Elige uno para activarlo. La descarga empieza al instante; mejor con wifi.</p>`}`;
+ :`<div class="grid" style="margin:0 0 4px">${Object.entries(LMODELS).filter(([k])=>!IS_MOBILE||k!=='pro').map(([k,m])=>`<button class="rt" data-act="local-on" data-k="${k}">${(IS_MOBILE?k==='mini':k==='lite')?'<span class="tag">Recomendado</span>':''}<b>${m.name}</b><span>${m.size} · ${m.note}</span></button>`).join('')}</div><p class="note">Elige uno para activarlo. La descarga empieza al instante; mejor con wifi${IS_MOBILE?' y con la batería cargada':''}.</p>`}`;
 }
 function vAiCard(){
  return `<div class="card"><header><div><h2>Inteligencia artificial</h2><p>Planes de entreno y dieta, coach y cálculo de comidas</p></div></header>${vLocalCard()}${(window.MIGYM_CONFIG||{}).ai?'<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">'+vServerAi():''}</div>`;
@@ -821,6 +824,84 @@ function vServerAi(){
  const form=a&&a.access!=='own'&&a.access!=='error'?`<div class="f2" style="margin-top:12px"><label>Proveedor<select id="aiprov"><option value="gemini">Gemini (Google), gratis</option><option value="anthropic">Claude (Anthropic), de pago</option></select></label><label>Tu clave<input id="aikey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
   <div class="row"><button class="pri" data-act="aikey-save">Guardar mi clave</button></div><p class="note">Consigue una clave gratis en aistudio.google.com/apikey. Se guarda en tu cuenta y solo la usa el servidor para tus peticiones.</p>`:'';
  return `<h3>IA en el servidor</h3>${st}${form}`;
+}
+
+/* ---------- Generador experto (sin IA) ---------- */
+const EXDB={
+ gym:{squat:'Sentadilla con barra',hinge:'Peso muerto rumano',hpush:'Press banca',hpush2:'Press inclinado con mancuernas',vpush:'Press militar',hpull:'Remo con barra',hpull2:'Remo en polea baja',vpull:'Jalón al pecho',vpull2:'Dominadas',lunge:'Sentadilla búlgara',quad:'Extensión de cuádriceps',ham:'Curl femoral',calves:'Elevación de gemelos',chest:'Aperturas en polea',side:'Elevaciones laterales',rear:'Face pull',bi:'Curl bíceps',bi2:'Curl martillo',tri:'Extensión tríceps en polea',tri2:'Press francés',core:'Plancha',glute:'Hip thrust'},
+ home:{squat:'Sentadilla con barra',hinge:'Peso muerto rumano',hpush:'Press banca',hpush2:'Press inclinado con mancuernas',vpush:'Press militar',hpull:'Remo con barra',hpull2:'Remo con mancuerna',vpull:'Dominadas',vpull2:'Pullover con mancuerna',lunge:'Sentadilla búlgara',quad:'Sentadilla goblet',ham:'Peso muerto a una pierna',calves:'Elevación de gemelos',chest:'Aperturas con mancuernas',side:'Elevaciones laterales',rear:'Pájaros con mancuernas',bi:'Curl bíceps con barra',bi2:'Curl martillo',tri:'Press francés',tri2:'Extensión tríceps con mancuerna',core:'Plancha',glute:'Hip thrust con barra'},
+ db:{squat:'Sentadilla goblet',hinge:'Peso muerto rumano con mancuernas',hpush:'Press con mancuernas',hpush2:'Press inclinado con mancuernas',vpush:'Press de hombro con mancuernas',hpull:'Remo con mancuerna',hpull2:'Remo con mancuernas a dos brazos',vpull:'Pullover con mancuerna',vpull2:'Remo con mancuerna',lunge:'Zancadas con mancuernas',quad:'Sentadilla búlgara',ham:'Peso muerto a una pierna',calves:'Elevación de gemelos con mancuernas',chest:'Aperturas con mancuernas',side:'Elevaciones laterales',rear:'Pájaros con mancuernas',bi:'Curl bíceps con mancuernas',bi2:'Curl martillo',tri:'Extensión tríceps con mancuerna',tri2:'Patada de tríceps',core:'Plancha',glute:'Hip thrust con mancuerna'},
+ bw:{squat:'Sentadilla',hinge:'Puente de glúteo a una pierna',hpush:'Flexiones',hpush2:'Flexiones declinadas',vpush:'Flexiones en pica',hpull:'Remo invertido bajo una mesa',hpull2:'Remo con toalla en la puerta',vpull:'Dominadas (si tienes barra)',vpull2:'Superman',lunge:'Zancadas',quad:'Sentadilla búlgara',ham:'Curl nórdico asistido',calves:'Elevación de gemelos a una pierna',chest:'Flexiones abiertas',side:'Elevaciones laterales con botellas',rear:'Y-T-W tumbado',bi:'Curl con mochila',bi2:'Curl con toalla',tri:'Fondos en silla',tri2:'Flexiones diamante',core:'Plancha',glute:'Puente de glúteo'}};
+const EXTIP={squat:'Baja controlado hasta romper el paralelo si tu movilidad lo permite, rodillas en la línea de los pies.',hinge:'Cadera atrás y espalda neutra; nota el estiramiento en los isquios.',hpush:'Escápulas juntas y abajo, pies firmes; baja la carga al pecho controlando.',hpush2:'Banco a 30°, codos a unos 45° del cuerpo.',vpush:'Glúteos y abdomen apretados; no arquees la zona lumbar.',hpull:'Tira con los codos hacia la cadera y junta escápulas al final.',hpull2:'Pecho alto, pausa de un segundo atrás.',vpull:'Lleva los codos hacia las costillas; evita balancearte.',vpull2:'Controla la bajada en cada repetición.',lunge:'Tronco algo inclinado y rodilla delantera estable.',quad:'Sube controlado y aguanta un segundo arriba.',ham:'Controla la fase de bajada.',calves:'Pausa abajo en estiramiento y sube del todo.',chest:'Codos ligeramente flexionados; aprieta el pecho al juntar.',side:'Sube hasta la altura del hombro sin impulso.',rear:'Tira hacia la cara abriendo los codos.',bi:'Codos pegados al cuerpo, sin balanceo.',bi2:'Agarre neutro, baja lento.',tri:'Codos fijos; extiende del todo.',tri2:'Codos apuntando al techo.',core:'Cuerpo en línea recta, aprieta glúteos y abdomen.',glute:'Barbilla al pecho, sube la cadera y aprieta glúteos arriba.',press:'Pies a la anchura de la cadera; baja solo hasta donde no haya molestias.'};
+const COMPOUND=new Set(['squat','hinge','hpush','hpush2','vpush','hpull','hpull2','vpull','vpull2','lunge','glute']);
+const DAYT={full_a:['squat','hpush','hpull','hinge','side','core','bi','tri'],full_b:['hinge','vpush','vpull','lunge','chest','rear','calves','core'],full_c:['squat','vpull2','hpush2','ham','side','tri','bi2','core'],
+ tor_a:['hpush','hpull','vpush','vpull','side','bi','tri','rear'],tor_b:['vpush','vpull2','hpush2','hpull2','chest','rear','tri2','bi2'],
+ pie_a:['squat','ham','lunge','quad','calves','core','glute'],pie_b:['hinge','quad','glute','ham','calves','core','lunge'],
+ emp:['hpush','vpush','hpush2','chest','side','tri','tri2'],tir:['vpull','hpull','hpull2','rear','bi','bi2','core']};
+const SPLITS={2:[['Full body A','full_a'],['Full body B','full_b']],3:[['Full body A','full_a'],['Full body B','full_b'],['Full body C','full_c']],4:[['Torso A','tor_a'],['Pierna A','pie_a'],['Torso B','tor_b'],['Pierna B','pie_b']],5:[['Torso','tor_a'],['Pierna A','pie_a'],['Empuje','emp'],['Tirón','tir'],['Pierna B','pie_b']],6:[['Empuje A','emp'],['Tirón A','tir'],['Pierna A','pie_a'],['Empuje B','emp'],['Tirón B','tir'],['Pierna B','pie_b']]};
+function expertTraining(req){
+ const p=P(),txt=((p.notes||'')+' '+(req||'')).toLowerCase();
+ let days=Math.min(6,Math.max(2,parseInt((txt.match(/(\d)\s*d[ií]as?/)||[])[1])||parseInt(p.days)||3));
+ const goal=p.goal||'Ganar músculo',lvl=(p.level||'Intermedio').split(' ')[0];
+ const eq=/peso corporal|sin material|calistenia/.test(txt)||p.equip==='Peso corporal'?'bw':/solo mancuernas/.test(txt)||p.equip==='Solo mancuernas'?'db':/casa/.test(txt)||p.equip==='Mancuernas y barra en casa'?'home':'gym';
+ const n=({30:4,45:5,60:6,75:7,90:8})[parseInt(p.minutes)]||6;
+ const knee=/rodilla/.test(txt),shoulder=/hombro/.test(txt),back=/espalda|lumbar|hernia|ci[aá]tica/.test(txt);
+ const sch=goal==='Ganar fuerza'?{c:[4,'3-6','3 min'],i:[3,'8-10','90 s']}:goal==='Perder grasa'?{c:[3,'8-12','90 s'],i:[3,'12-15','60 s']}:goal==='Mejorar resistencia'?{c:[3,'12-15','60 s'],i:[3,'15-20','45 s']}:goal==='Salud general'?{c:[3,'8-12','90 s'],i:[2,'10-15','60 s']}:{c:[4,'6-10','2 min'],i:[3,'10-15','75 s']};
+ const adj=lvl==='Principiante'?-1:lvl==='Avanzado'?1:0;
+ const D=EXDB[eq];
+ const name=k=>{let x=D[k],tk=k;
+  const sw=(nx,nk)=>{x=nx;tk=nk};
+  if(knee&&(k==='squat'||k==='lunge'))eq==='gym'?sw('Prensa (rango sin dolor)','press'):sw(D.glute,'glute');
+  if(knee&&k==='quad'&&eq!=='gym')sw(D.glute,'glute');
+  if(back&&k==='hinge')sw(D.glute,'glute');
+  if(back&&k==='squat'&&/barra/.test(x))eq==='gym'?sw('Prensa','press'):sw('Sentadilla goblet','squat');
+  if(back&&k==='hpull'&&/barra/.test(x))sw(D.hpull2,'hpull2');
+  if(shoulder&&k==='vpush')eq==='gym'?sw('Press landmine','vpush'):sw(D.side,'side');
+  if(shoulder&&/^hpush/.test(k)&&eq!=='bw')sw('Press con mancuernas agarre neutro','hpush');
+  return[x,tk]};
+ const routines=SPLITS[days].map(([nm,t])=>{const seen=new Set();const ex=[];
+  for(const k of [...DAYT[t],...(t.startsWith('pie')?['ham','calves','glute','core']:['side','rear','core'])]){if(ex.length>=n)break;const [nmx,tk]=name(k);if(seen.has(nmx))continue;seen.add(nmx);
+   const c=COMPOUND.has(k),[s,r,rest]=c?sch.c:sch.i;ex.push({name:nmx,sets:Math.max(c?3:2,s+(c?adj:0)),reps:k==='core'?'30-45 s':r,rest,tip:EXTIP[tk]||''})}
+  return normRoutine({name:nm,notes:'',exercises:ex})});
+ const split=days<=3?'cuerpo completo':days===4?'torso/pierna':days===5?'torso, pierna, empuje y tirón':'empuje/tirón/pierna dos veces';
+ const lim=[knee&&'rodilla',shoulder&&'hombro',back&&'espalda'].filter(Boolean);
+ return{plan:`${days} días a la semana en ${split}, para ${goal.toLowerCase()}. Progresión: cuando completes todas las series en lo alto del rango de repeticiones, sube el peso un 2,5-5 %. Deja 1-3 repeticiones en reserva.${lim.length?' He adaptado ejercicios por tu '+lim.join(' y ')+'; si hay dolor, para y consulta a un profesional.':''}${goal==='Perder grasa'?' Añade 2-3 sesiones de cardio suave de 20-30 min y unos 8.000-10.000 pasos al día.':''}`,routines};
+}
+const MEALT={
+ Desayuno:{share:.25,p:['Yogur griego 0%','Claras de huevo','Queso fresco batido 0%','Huevo (1 ud ≈ 60 g)','Tofu'],c:['Avena','Pan integral'],x:[['Plátano (1 ud ≈ 120 g)',120],['Fresas',150],['Arándanos',100]],f:['Almendras','Crema de cacahuete','Nueces']},
+ Comida:{share:.35,p:['Pechuga de pollo','Ternera magra','Salmón','Pechuga de pavo','Tofu','Lentejas cocidas'],c:['Arroz blanco cocido','Pasta cocida','Patata cocida','Boniato asado','Arroz integral cocido'],x:[['Brócoli',150],['Ensalada mixta',150]],f:['Aceite de oliva (1 cda ≈ 10 g)']},
+ Merienda:{share:.15,p:['Queso fresco batido 0%','Yogur griego 0%','Proteína whey (1 cacito ≈ 30 g)','Jamón serrano','Hummus'],c:['Pan integral','Manzana (1 ud ≈ 180 g)'],x:[],f:['Nueces','Crema de cacahuete','Almendras']},
+ Cena:{share:.25,p:['Merluza','Pechuga de pavo','Huevo (1 ud ≈ 60 g)','Salmón','Tofu','Atún al natural'],c:['Patata cocida','Pan integral','Boniato asado','Arroz blanco cocido'],x:[['Espinacas',150],['Ensalada mixta',150],['Tomate',150]],f:['Aceite de oliva (1 cda ≈ 10 g)','Aguacate']}};
+function expertDiet(req){
+ const t=targets(),txt=((P().diet||'')+' '+(req||'')).toLowerCase();
+ const meat=/pollo|pavo|ternera|carne|jam[oó]n/,fish=/salm[oó]n|at[uú]n|merluza/,dairy=/yogur|queso|leche|whey/,egg=/huevo|claras/,gluten=/pan |pan$|pasta|avena/;
+ const vegan=/vegan/.test(txt),veg=vegan||/vegetarian/.test(txt),nofish=veg||/(sin|no)[^.,]*pescado/.test(txt),nolac=vegan||/lactosa|l[aá]cteos/.test(txt),nogl=/gluten|cel[ií]ac/.test(txt);
+ const ok=n=>{n=n.toLowerCase()+' ';return !(veg&&meat.test(n))&&!(nofish&&fish.test(n))&&!(nolac&&dairy.test(n))&&!(vegan&&egg.test(n))&&!(nogl&&gluten.test(n))};
+ const pick=a=>{const f=a.filter(x=>ok(x));return f.length?f[Math.floor(Math.random()*f.length)]:null};
+ const it=(name,g)=>{const v=FOODS[name];const k=g/100;return{name:name.replace(/\s*\(.*\)$/,''),g,kcal:Math.round(v[0]*k),p:r1(v[1]*k),c:r1(v[2]*k),f:r1(v[3]*k)}};
+ const rd=x=>Math.max(0,Math.round(x/5)*5);
+ const meals=Object.entries(MEALT).map(([meal,T])=>{
+  const P_=t.p*T.share,C_=t.c*T.share,F_=t.f*T.share,items=[];
+  const xs=T.x.length?T.x.filter(([n])=>ok(n)):[];const x=xs.length?xs[Math.floor(Math.random()*xs.length)]:null;
+  let cp=0,cc=0,cf=0;if(x){const i=it(x[0],x[1]);items.push(i);cp+=i.p;cc+=i.c;cf+=i.f}
+  const pn=pick(T.p)||pick(['Tofu','Lentejas cocidas','Garbanzos cocidos']);
+  if(pn){const v=FOODS[pn];const max=/whey/.test(pn)?40:/Huevo/.test(pn)?180:/Hummus/.test(pn)?80:/Jamón/.test(pn)?70:/Tofu|Lentejas/.test(pn)?250:300;let g=rd(Math.min(max,Math.max(30,(P_-cp)/(v[1]/100))));if(/Huevo/.test(pn))g=Math.max(60,Math.round(g/60)*60);const i=it(pn,g);items.push(i);cp+=i.p;cc+=i.c;cf+=i.f}
+  const cn=pick(T.c)||pick(['Arroz blanco cocido','Patata cocida']);
+  if(cn){const v=FOODS[cn];const g=rd(Math.min(cn==='Avena'?100:350,(C_-cc)/(v[2]/100)));if(g>=25){const i=it(cn,g);items.push(i);cp+=i.p;cc+=i.c;cf+=i.f}}
+  const fn=pick(T.f);
+  if(fn){const v=FOODS[fn];const g=rd(Math.min(/Aceite/.test(fn)?20:/Aguacate/.test(fn)?100:35,(F_-cf)/(v[3]/100)));if(g>=5)items.push(it(fn,g))}
+  return{meal,items}});
+ // Ajuste final: completar proteína y cuadrar calorías
+ const sum=()=>tot(meals.flatMap(m=>m.items));
+ let gap=t.p-sum().p;
+ if(gap>8){let src0=['Proteína whey (1 cacito ≈ 30 g)','Proteína vegetal en polvo (1 cacito ≈ 30 g)','Claras de huevo','Pechuga de pollo','Atún al natural','Yogur griego 0%','Queso fresco batido 0%','Tofu','Garbanzos cocidos'].filter(ok);const src=nolac?src0.filter(x=>!/whey/.test(x)):src0.filter(x=>!/vegetal en polvo/.test(x));
+  const extra=[];for(const s of src){if(gap<=8)break;const v=FOODS[s];const cap=/whey|polvo/.test(s)?40:/Tofu|Garbanzos/.test(s)?200:250;const g=rd(Math.min(cap,gap/(v[1]/100)));if(g<20)continue;const i=it(s,g);extra.push(i);gap-=i.p}
+  if(extra.length)meals.push({meal:'Snacks',items:extra.slice(0,2)})}
+ const carbItems=meals.flatMap(m=>m.items.filter(i=>Object.keys(FOODS).some(k=>k.startsWith(i.name)&&FOODS[k][2]>15&&FOODS[k][1]<15)));
+ const kgap=t.kcal-sum().kcal,ck=carbItems.reduce((a,i)=>a+i.kcal,0);
+ if(Math.abs(kgap)>60&&ck>0){const f=Math.max(.5,Math.min(1.8,1+kgap/ck));carbItems.forEach(i=>{const k=Object.keys(FOODS).find(k=>k.startsWith(i.name));const g=rd(i.g*f);Object.assign(i,it(k,Math.max(20,g)))})}
+ const notes=[veg&&(vegan?'vegano':'vegetariano'),nolac&&'sin lactosa',nogl&&'sin gluten',nofish&&!veg&&'sin pescado'].filter(Boolean);
+ return{notes:`Menú calculado con reglas para ${nf(t.kcal)} kcal y ${t.p} g de proteína${notes.length?' ('+notes.join(', ')+')':''}. Puedes generar otro para variar.`,meals};
 }
 
 /* ---------- IA ---------- */
@@ -849,8 +930,9 @@ async function send(text){
  catch(e){if(abort&&abort.signal.aborted)last.content=(last.content||'')+'\n\n*(Respuesta detenida)*';else last.content=(last.content?last.content+'\n\n':'')+aiErr(e)}
  S.busy=false;abort=null;ls.set(CH(),S.chat.slice(-40));render('keep');$('#cin')?.focus();
 }
-async function generate(){
- const req=($('#greq')?.value||'').trim();S.genReq=req;if(S.genBusy||!S.ai)return;S.genBusy=true;S.gen=null;render();
+async function generate(mode){
+ const req=($('#greq')?.value||'').trim();S.genReq=req;if(S.genBusy)return;
+ if(mode==='expert'||!S.ai){S.gen=expertTraining(req);render();toast('Plan generado');return}S.genBusy=true;S.gen=null;render();
  const prompt=`${SYSX()}\n\n${CTX()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
  try{const v=await S.ai.json(prompt,{modelTier:'default'});const rs=(v&&Array.isArray(v.routines)?v.routines:[]).map(normRoutine).filter(r=>r.exercises.length);if(!rs.length)throw{code:'empty'};S.gen={plan:v.plan?String(v.plan).slice(0,500):'',routines:rs}}
  catch(e){toast(e&&e.code==='empty'?'La IA no devolvió un plan válido. Prueba otra vez.':aiErr(e))}
@@ -864,8 +946,9 @@ async function foodAi(){
  catch(e){toast(e&&e.code==='empty'?'No he podido identificar los alimentos.':aiErr(e))}
  S.faiBusy=false;render();
 }
-async function planGen(){
- const req=($('#preq')?.value||'').trim();S.planReq=req;if(S.planBusy||!S.ai)return;S.planBusy=true;render();const t=targets();
+async function planGen(mode){
+ const req=($('#preq')?.value||'').trim();S.planReq=req;if(S.planBusy)return;
+ if(mode==='expert'||!S.ai){await savePlan(expertDiet(req));render();toast('Plan de dieta listo');return}S.planBusy=true;render();const t=targets();
  try{const v=await S.ai.json(`${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`,{modelTier:'default'});
   await savePlan(v||{});toast('Plan de dieta listo')}
  catch(e){toast(aiErr(e))}
@@ -886,7 +969,7 @@ const A={
  sub:b=>{S.sub[b.dataset.k]=b.dataset.s;S.sel=null;render()},
  'go-diet':()=>{S.sub.dieta='hoy';S.dday=TODAY();go('dieta')},
  'go-weight':()=>{go('progreso');setTimeout(()=>$('#bwk')?.focus(),50)},
- 'go-gen':()=>{S.sub.entreno=S.ai?'generar':'rutinas';go('entreno')},
+ 'go-gen':()=>{S.sub.entreno='generar';go('entreno')},
  tip:tipGen,
  chip:b=>send(b.textContent),
  stop:()=>abort&&abort.abort(),
@@ -906,7 +989,7 @@ const A={
  improve:()=>{const r=S.routines.find(x=>x.id===S.sel);if(r)send(`Revisa mi rutina «${r.name}» con mi perfil y mi registro. Dime qué mejorarías y por qué. Si propones cambios importantes, guarda la versión mejorada como rutina nueva.`)},
  tech:b=>send(`Explícame la técnica correcta de ${b.dataset.n}: puntos clave, errores comunes y cómo progresar con mis datos.`),
  'log-r':b=>newLog(null,S.routines.find(x=>x.id===b.dataset.id)),
- gen:generate,
+ gen:()=>generate('ai'),'gen-x2':()=>generate('expert'),'plan-x2':()=>planGen('expert'),
  'gen-one':async b=>{const r=S.gen.routines[b.dataset.i];await put(r,'r');S.gen.routines.splice(b.dataset.i,1);if(!S.gen.routines.length)S.gen=null;render();toast('Rutina guardada')},
  'gen-all':async()=>{const n=S.gen.routines.length;for(const r of S.gen.routines)await put(r,'r');S.gen=null;S.sub.entreno='rutinas';render();toast(n+' rutinas guardadas')},
  'gen-x':()=>{S.gen=null;render()},
