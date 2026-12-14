@@ -12,7 +12,28 @@ App web de entrenamiento y nutrición con **acceso obligatorio por cuenta** (reg
 - **Perfil**: datos personales, objetivo, preferencias de alimentación, copia de seguridad y cierre de sesión.
 - **Coach IA**: solo al abrirla dentro de Claude, donde además se usa tu cuenta de Claude en lugar de Supabase.
 
-## Puesta en marcha (unos 10 minutos)
+## Puesta en marcha automática (recomendada)
+
+Necesitas [Node.js 18+](https://nodejs.org) y [git](https://git-scm.com). Opcional: [GitHub CLI](https://cli.github.com) con `gh auth login` hecho.
+
+```bash
+git clone https://github.com/Adrian-estevez/gym
+cd gym
+node setup.mjs
+```
+
+El script te pide un token personal de Supabase ([créalo aquí](https://supabase.com/dashboard/account/tokens)) y hace el resto:
+
+1. Crea el proyecto `mi-gym` en Supabase, o reutiliza uno que ya tenga "gym" en el nombre.
+2. Crea la tabla y las políticas de seguridad (`schema.sql`).
+3. Configura las URLs de inicio de sesión para GitHub Pages.
+4. Rellena `config.js` con la URL y la clave pública.
+5. Hace commit y push a GitHub.
+6. Activa GitHub Pages (con `gh` o con un token de GitHub que te pedirá).
+
+Al final te da la dirección de la app. La contraseña de la base de datos se guarda en `.supabase-db-password.txt`, que no se sube a GitHub.
+
+## Puesta en marcha manual
 
 1. **Crea un proyecto** gratis en [supabase.com](https://supabase.com) (New project).
 2. **Crea la tabla**: ve a *SQL Editor* → *New query*, pega el contenido de [`schema.sql`](schema.sql) y pulsa *Run*.
