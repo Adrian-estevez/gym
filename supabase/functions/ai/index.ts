@@ -6,7 +6,6 @@
 //    (ANTHROPIC_API_KEY o GEMINI_API_KEY) con un máximo de AI_DAILY_LIMIT peticiones al día.
 //  · El resto: sin acceso.
 // Las claves viven en el servidor; nunca llegan al navegador.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -16,9 +15,25 @@ const CORS = {
 const j = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
+// Llamadas directas a la API de Supabase (sin librerías: arranque y consumo mínimos)
+const SB_URL = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
+const SRV = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const ANON = Deno.env.get('SUPABASE_ANON_KEY') || SRV;
+const srvHeaders = { apikey: SRV, Authorization: `Bearer ${SRV}`, 'Content-Type': 'application/json' };
+
+async function getUser(token: string) {
+  if (!token) return null;
+  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return null;
+  const u = await r.json();
+  return u && u.id ? u : null;
+}
+async function rest(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { ...init, headers: { ...srvHeaders, ...(init.headers || {}) } });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`DB ${r.status}: ${t.slice(0, 200)}`);
+  return t ? JSON.parse(t) : null;
+}
 
 async function callAnthropic(key: string, system: string, msgs: any[], max: number) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -75,9 +90,8 @@ Deno.serve(async (req) => {
 
   // Usuario que llama (el token lo envía la app al tener sesión iniciada)
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const { data: ud, error: ue } = await admin.auth.getUser(token);
-  const user = ud?.user;
-  if (ue || !user) return j({ error: 'Sesión no válida. Vuelve a iniciar sesión.', code: 'auth' }, 401);
+  const user = await getUser(token);
+  if (!user) return j({ error: 'Sesión no válida. Vuelve a iniciar sesión.', code: 'auth' }, 401);
 
   let b: any;
   try { b = await req.json(); } catch { return j({ error: 'Petición no válida' }, 400); }
@@ -89,14 +103,14 @@ Deno.serve(async (req) => {
   const email = (user.email || '').toLowerCase();
   const shared = (allowed.includes('*') || (email !== '' && allowed.includes(email))) && !!(ownerAnthropic || ownerGemini);
 
-  const { data: own } = await admin.from('user_ai_keys').select('provider, api_key').eq('user_id', user.id).maybeSingle();
+  let own: any = null;
+  try { own = (await rest(`user_ai_keys?select=provider,api_key&user_id=eq.${user.id}&limit=1`))?.[0] || null; } catch { own = null; }
   const today = new Date().toISOString().slice(0, 10);
 
   if (b.action === 'status') {
     let used = 0;
     if (!own && shared) {
-      const { data } = await admin.from('ai_usage').select('count').eq('user_id', user.id).eq('day', today).maybeSingle();
-      used = data?.count || 0;
+      try { used = (await rest(`ai_usage?select=count&user_id=eq.${user.id}&day=eq.${today}&limit=1`))?.[0]?.count || 0; } catch { used = 0; }
     }
     return j({ access: own ? 'own' : shared ? 'shared' : 'none', provider: own?.provider || null, used, limit });
   }
@@ -116,8 +130,9 @@ Deno.serve(async (req) => {
 
   // Cupo diario solo cuando se usa la clave del dueño
   if (!own) {
-    const { data: count, error: qe } = await admin.rpc('ai_bump', { p_user: user.id });
-    if (qe) return j({ error: 'No se pudo comprobar tu cupo de IA.' }, 500);
+    let count = 0;
+    try { count = Number(await rest('rpc/ai_bump', { method: 'POST', body: JSON.stringify({ p_user: user.id }) })); }
+    catch { return j({ error: 'No se pudo comprobar tu cupo de IA. ¿Ejecutaste schema.sql con setup.mjs?' }, 500); }
     if (Number(count) > limit) {
       return j({ error: `Has llegado al límite de ${limit} usos de IA por hoy. Mañana se renueva, o añade tu propia clave de Gemini en Perfil.`, code: 'quota' }, 429);
     }
