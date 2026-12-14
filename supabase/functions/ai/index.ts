@@ -55,6 +55,7 @@ const GEMINI_MODELS = (Deno.env.get('AI_MODEL_GEMINI') || 'gemini-2.5-flash,gemi
 const START = () => Date.now();
 async function callGemini(key: string, system: string, msgs: any[], json: boolean) {
   let last: any = null;
+  const tried: string[] = [];
   const t0 = START();
   for (let i = 0; i < GEMINI_MODELS.length; i++) {
     const left = 110000 - (Date.now() - t0);   // margen bajo el límite de Supabase
@@ -62,15 +63,23 @@ async function callGemini(key: string, system: string, msgs: any[], json: boolea
     try { return await callGeminiModel(GEMINI_MODELS[i], key, system, msgs, json, Math.min(55000, left)); }
     catch (e: any) {
       last = e;
+      tried.push(`${GEMINI_MODELS[i]}: ${e?.status || '?'} ${String(e?.message || '').slice(0, 160)}`);
+      console.error('Gemini', GEMINI_MODELS[i], e?.status, e?.message);
+      // Cupo agotado de la clave (no saturación): no sirve probar más modelos en bucle
+      if (e?.status === 429 && /quota|exceeded|rate.?limit|per minute|per day|RESOURCE_EXHAUSTED/i.test(e?.message || '')) {
+        const daily = /per day|PerDay|daily/i.test(e?.message || '');
+        throw { status: 429, message: daily ? 'Tu clave de Gemini ha agotado el cupo gratuito de hoy. Se renueva mañana (o usa otra clave).' : 'Tu clave de Gemini ha superado el límite gratuito por minuto. Espera 1 minuto y pulsa Reintentar.', detail: tried.join(' | ') };
+      }
       const busy = [408, 429, 500, 503, 504].includes(e?.status) || /overload|high demand|unavailable|exhausted|timeout|abort/i.test(e?.message || '');
       const gone = e?.status === 404 || /not found|not supported/i.test(e?.message || '');
       if (!busy && !gone) throw e;
       if (busy) await sleep(800 * (i + 1));
     }
   }
-  if (last && ([429, 500, 503, 504].includes(last.status) || /high demand|overload/i.test(last.message || ''))) {
-    throw { status: 503, message: 'Gemini está saturado ahora mismo. Espera un minuto y pulsa Reintentar.' };
+  if (last && ([408, 429, 500, 503, 504].includes(last.status) || /high demand|overload|timeout/i.test(last.message || ''))) {
+    throw { status: 503, message: 'Gemini no responde ahora mismo. Espera un minuto y pulsa Reintentar.', detail: tried.join(' | ') };
   }
+  if (last) last.detail = tried.join(' | ');
   throw last || { status: 502, message: 'No se pudo contactar con Gemini' };
 }
 
@@ -161,6 +170,6 @@ Deno.serve(async (req) => {
   } catch (e: any) {
     const bad = e?.status === 400 || e?.status === 401 || e?.status === 403;
     const msg = own && bad ? 'Tu clave de IA no es válida o no tiene permisos. Revísala en Perfil.' : e?.message || 'No se pudo contactar con el proveedor de IA';
-    return j({ error: msg }, e?.status === 429 ? 429 : e?.status === 503 ? 503 : 502);
+    return j({ error: msg, detail: e?.detail || '' }, e?.status === 429 ? 429 : e?.status === 503 ? 503 : 502);
   }
 });
