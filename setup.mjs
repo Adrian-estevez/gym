@@ -46,7 +46,7 @@ console.log(c.step('Mi gym · configuración automática'));
 console.log(c.dim(`Repositorio: ${owner}/${repo}\nWeb: ${siteUrl}`));
 
 // ---------- Supabase ----------
-console.log(c.step('1/6 · Cuenta de Supabase'));
+console.log(c.step('1/7 · Cuenta de Supabase'));
 let token = process.env.SUPABASE_ACCESS_TOKEN || '';
 if (!token) {
   console.log('Necesito un token personal de Supabase. Créalo aquí (gratis):');
@@ -67,7 +67,7 @@ let projects;
 try { projects = await sb('/projects'); } catch (e) { fail(e.status === 401 ? 'El token de Supabase no es válido.' : `No pude conectar con Supabase: ${e.message}`); }
 console.log(c.ok('Token correcto'));
 
-console.log(c.step('2/6 · Proyecto'));
+console.log(c.step('2/7 · Proyecto'));
 let project = projects.find(p => /gym/i.test(p.name));
 if (project) {
   const reuse = await ask(`Ya existe el proyecto "${project.name}". ¿Usarlo? (s/n)`, 's');
@@ -105,7 +105,7 @@ for (let i = 0; ; i++) {
 }
 console.log('\n' + c.ok('Proyecto listo'));
 
-console.log(c.step('3/6 · Tabla y seguridad (RLS)'));
+console.log(c.step('3/7 · Tabla y seguridad (RLS)'));
 const schema = readFileSync('schema.sql', 'utf8');
 for (let i = 0; ; i++) {
   try { await sb(`/projects/${ref}/database/query`, { method: 'POST', body: { query: schema } }); break; }
@@ -113,14 +113,53 @@ for (let i = 0; ; i++) {
 }
 console.log(c.ok('Tabla "docs" creada con sus políticas de seguridad'));
 
-console.log(c.step('4/6 · Inicio de sesión'));
+console.log(c.step('4/7 · Inicio de sesión'));
 const confirm = await ask('¿Pedir confirmación por email al registrarse? (s/n)', 's');
 try {
   await sb(`/projects/${ref}/config/auth`, { method: 'PATCH', body: { site_url: siteUrl, uri_allow_list: `${siteUrl},${siteUrl}**`, mailer_autoconfirm: !/^s/i.test(confirm), password_min_length: 8 } });
   console.log(c.ok(`URLs de acceso configuradas para ${siteUrl}`));
 } catch (e) { fail(`No se pudo configurar Auth: ${e.message}`); }
 
-console.log(c.step('5/6 · config.js'));
+console.log(c.step('5/7 · Inteligencia artificial'));
+const prevCfg = existsSync('config.js') ? readFileSync('config.js', 'utf8') : '';
+let aiOn = /ai:\s*true/.test(prevCfg);
+console.log('La IA genera planes de entreno y de dieta, calcula comidas descritas y responde en el coach.');
+console.log('  1. Gemini (Google): tiene nivel gratuito. Clave en https://aistudio.google.com/apikey');
+console.log('  2. Claude (Anthropic): de pago, céntimos por plan. Clave en https://console.anthropic.com/settings/keys');
+console.log(`  n. ${aiOn ? 'Dejarla como está (ya configurada)' : 'Ahora no'}`);
+const prov = (await ask('Elige', aiOn ? 'n' : '1')).toLowerCase();
+if (prov === '1' || prov === '2') {
+  const name = prov === '1' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY', other = prov === '1' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY';
+  const key = await ask(prov === '1' ? 'Pega la clave de Gemini (empieza por AIza)' : 'Pega la clave de Anthropic (empieza por sk-ant-)');
+  if (!key) console.log(c.err('Sin clave: me salto la IA.'));
+  else {
+    try {
+      try { await sb(`/projects/${ref}/secrets`, { method: 'DELETE', body: [other, 'AI_MODEL'] }); } catch {}
+      await sb(`/projects/${ref}/secrets`, { method: 'POST', body: [{ name, value: key }] });
+      console.log(c.ok('Clave guardada como secreto en Supabase (no se sube a GitHub)'));
+      const code = readFileSync('supabase/functions/ai/index.ts', 'utf8');
+      await deployFn(code);
+      console.log(c.ok('Función "ai" desplegada'));
+      aiOn = true;
+    } catch (e) {
+      console.log(c.err('No se pudo activar la IA: ' + e.message));
+      console.log('  Revisa que el token de Supabase tenga permiso sobre "Edge Functions" y "Secrets" (Full access).');
+    }
+  }
+}
+async function deployFn(code) {
+  const fd = new FormData();
+  fd.append('metadata', JSON.stringify({ entrypoint_path: 'index.ts', name: 'ai', verify_jwt: true }));
+  fd.append('file', new Blob([code], { type: 'application/typescript' }), 'index.ts');
+  const r = await fetch(`${API}/projects/${ref}/functions/deploy?slug=ai`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
+  if (r.ok) return;
+  const first = (await r.text()).slice(0, 200);
+  try { await sb(`/projects/${ref}/functions/ai`, { method: 'PATCH', body: { name: 'ai', body: code, verify_jwt: true } }); return; } catch {}
+  try { await sb(`/projects/${ref}/functions`, { method: 'POST', body: { slug: 'ai', name: 'ai', body: code, verify_jwt: true } }); return; }
+  catch (e) { throw new Error(`${first} / ${e.message}`); }
+}
+
+console.log(c.step('6/7 · config.js'));
 const keys = await sb(`/projects/${ref}/api-keys`);
 const anon = (keys.find(k => k.name === 'anon') || keys.find(k => k.type === 'publishable') || {}).api_key;
 if (!anon) fail('No encontré la clave pública (anon) del proyecto.');
@@ -128,7 +167,8 @@ writeFileSync('config.js', `// Configuración de Supabase para Mi gym (generado 
 // La clave "anon" es pública por diseño; la seguridad la ponen las políticas RLS de schema.sql.
 window.MIGYM_CONFIG = {
   supabaseUrl: 'https://${ref}.supabase.co',
-  supabaseAnonKey: '${anon}'
+  supabaseAnonKey: '${anon}',
+  ai: ${aiOn}
 };
 `);
 console.log(c.ok('config.js rellenado'));
@@ -146,7 +186,7 @@ try {
   console.log('  Súbelos a mano:  git add config.js .gitignore && git commit -m "Configurar Supabase" && git push');
 }
 
-console.log(c.step('6/6 · GitHub Pages'));
+console.log(c.step('7/7 · GitHub Pages'));
 async function ghApi(method, path, body) {
   if (has('gh')) {
     try { run('gh', ['auth', 'status']); } catch { return { skip: true }; }
@@ -168,7 +208,7 @@ async function ghApi(method, path, body) {
   return r.ok ? { data: t ? JSON.parse(t) : null } : { error: `HTTP ${r.status} ${t}` };
 }
 const pg = await ghApi('POST', `repos/${owner}/${repo}/pages`, { build_type: 'legacy', source: { branch: 'main', path: '/' } });
-if (pg.skip) console.log(`Activa Pages a mano: https://github.com/${owner}/${repo}/settings/pages → rama main, carpeta / (root).`);
+if (pg.skip) console.log(`Si Pages ya está activado no hace falta nada más. Si no: https://github.com/${owner}/${repo}/settings/pages → rama main, carpeta / (root).`);
 else if (pg.error && !/409|already/i.test(pg.error)) console.log(c.err('No se pudo activar Pages: ' + pg.error.split('\n')[0]) + `\n  Hazlo a mano: https://github.com/${owner}/${repo}/settings/pages`);
 else console.log(c.ok('GitHub Pages activado'));
 

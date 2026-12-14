@@ -10,7 +10,7 @@ App web de entrenamiento y nutrición con **acceso obligatorio por cuenta** (reg
 - **Dieta**: un diario de comidas con una base de alimentos (macros calculados por gramos), alimentos recientes, agua y objetivos de calorías y macros. Los objetivos se calculan con la fórmula Mifflin-St Jeor y puedes ajustarlos a mano.
 - **Progreso**: peso corporal (también % de grasa y cintura), fuerza por ejercicio con el 1RM estimado, volumen semanal y calorías de los últimos 7 días.
 - **Perfil**: datos personales, objetivo, preferencias de alimentación, copia de seguridad y cierre de sesión.
-- **Coach IA**: solo al abrirla dentro de Claude, donde además se usa tu cuenta de Claude en lugar de Supabase.
+- **IA**: plan de entrenamiento, plan de dieta, "describe tu comida", consejo del día y chat con el coach. En la web funciona con una Edge Function de Supabase (`supabase/functions/ai`) que llama a Gemini o a Claude con la clave guardada como secreto; solo responde a usuarios con sesión iniciada. Dentro de Claude usa la IA de Claude directamente.
 
 ## Puesta en marcha automática (recomendada)
 
@@ -28,8 +28,9 @@ El script te pide un token personal de Supabase ([créalo aquí](https://supabas
 2. Crea la tabla y las políticas de seguridad (`schema.sql`).
 3. Configura las URLs de inicio de sesión para GitHub Pages.
 4. Rellena `config.js` con la URL y la clave pública.
-5. Hace commit y push a GitHub.
-6. Activa GitHub Pages (con `gh` o con un token de GitHub que te pedirá).
+5. Activa la IA si quieres: eliges Gemini (con nivel gratuito) o Claude (de pago) y pegas su clave. La clave se guarda como secreto en Supabase y se despliega la función `supabase/functions/ai`.
+6. Hace commit y push a GitHub.
+7. Activa GitHub Pages (con `gh` o con un token de GitHub que te pedirá).
 
 Al final te da la dirección de la app. La contraseña de la base de datos se guarda en `.supabase-db-password.txt`, que no se sube a GitHub.
 

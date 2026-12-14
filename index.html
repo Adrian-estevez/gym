@@ -356,11 +356,27 @@ async function bootSb(){
 }
 async function handleSession(session,force){
  if(S.auth==='recovery'&&!force)return;
- if(!session){if(S.user||S.auth!=='out'){S.user=null;S.all={};S.routines=[];S.chat=[];S.loaded=false;S.auth='out';renderGate()}return}
+ if(!session){if(S.user||S.auth!=='out'){S.ai=null;S.aiState='off';S.user=null;S.all={};S.routines=[];S.chat=[];S.loaded=false;S.auth='out';renderGate()}return}
  if(S.user&&S.user.id===session.user.id&&S.auth==='in')return;
  S.user={id:session.user.id,email:session.user.email||'',name:(session.user.user_metadata||{}).name||''};
- S.mode='sb';S.auth='in';S.loaded=false;S.chat=ls.get(CH(),[]);renderGate();render();
+ S.mode='sb';S.auth='in';S.loaded=false;S.chat=ls.get(CH(),[]);
+ if((window.MIGYM_CONFIG||{}).ai){S.ai=makeSbAi();S.aiState='on'}else{S.ai=null;S.aiState='off'}
+ renderGate();render();
  await loadSb();
+}
+function makeSbAi(){
+ const C=window.MIGYM_CONFIG;
+ const call=async(input,opts={},json=false)=>{
+  const {data}=await sb.auth.getSession();const tk=data.session&&data.session.access_token;if(!tk)throw{code:'auth',message:'Tu sesión ha caducado. Vuelve a iniciar sesión.'};
+  const messages=typeof input==='string'?[{role:'user',content:input}]:input;
+  const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/functions/v1/ai',{method:'POST',signal:opts.signal,headers:{Authorization:'Bearer '+tk,apikey:C.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({messages,json,max_tokens:json?4000:1500})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw{code:r.status===429?'rate_limited':'server',message:d.error||d.message||('HTTP '+r.status)};
+  const text=String(d.text||'');if(opts.onText)opts.onText({text,delta:text});return{text};
+ };
+ const f=(input,opts)=>call(input,opts,false);
+ f.json=async(input,opts)=>{const {text}=await call(input,opts,true);const m=text.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'empty'};try{return JSON.parse(m[0])}catch(e){throw{code:'empty'}}};
+ f.server=true;return f;
 }
 async function loadSb(){
  S.loadErr=false;render();
@@ -479,7 +495,7 @@ function context(){
 function normRoutine(i){return{id:uid(),created:Date.now(),name:String(i.name||'Rutina').slice(0,60),notes:i.notes?String(i.notes).slice(0,400):'',exercises:(i.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name).slice(0,60),sets:Math.max(1,Math.round(num(e.sets))||3),reps:String(e.reps??'10').slice(0,12),rest:e.rest?String(e.rest).slice(0,20):'',tip:e.tip?String(e.tip).slice(0,240):''}))}}
 const nItem=(i,meal)=>({id:uid(),meal:MEALS.includes(i.meal)?i.meal:(MEALS.includes(meal)?meal:'Snacks'),name:String(i.name||'Alimento').slice(0,60),g:Math.round(num(i.g)),kcal:Math.round(num(i.kcal)),p:r1(num(i.p)),c:r1(num(i.c)),f:r1(num(i.f))});
 async function addItems(date,items){const d=JSON.parse(JSON.stringify(DAY(date)));d.items.push(...items);await put(d)}
-function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return 'Demasiadas peticiones seguidas. Espera un momento.';return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
+function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return 'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'))return 'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
 
 /* ---------- render ---------- */
 let wro=null;
@@ -530,7 +546,7 @@ function vHome(){
 
 /* Coach */
 function vCoach(){
- if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>El coach de IA solo está disponible cuando abres la app dentro de Claude. El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
+ if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>La IA no está activada en esta web. Para activarla, ejecuta <code>node setup.mjs</code> y elige un proveedor de IA. El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
  const t=targets(),d=tot(DAY(TODAY()).items);
  return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.',S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
@@ -722,9 +738,10 @@ async function send(text){
  if(S.view!=='coach'){S.view='coach';try{location.hash='coach'}catch(e){}}
  S.chat.push({role:'user',content:text});S.chat.push({role:'assistant',content:''});S.busy=true;render();
  let msgs=S.chat.slice(0,-1).slice(-12);while(msgs.length&&msgs[0].role!=='user')msgs.shift();
- msgs=msgs.map((m,i)=>i===msgs.length-1?{role:'user',content:SYS+'\n\n'+context()+'\n\nMensaje del usuario:\n'+m.content}:{role:m.role,content:m.content||'(sin respuesta)'});
+ const sys=S.ai.server?SYS+' IMPORTANTE: en esta versión no tienes herramientas, así que no digas que has guardado nada. Si el usuario quiere guardar una rutina o un plan de dieta, dale el contenido y dile que use "Generar plan" en Entreno o "Plan de dieta" en Dieta para guardarlo con un clic.':SYS;
+ msgs=msgs.map((m,i)=>i===msgs.length-1?{role:'user',content:sys+'\n\n'+context()+'\n\nMensaje del usuario:\n'+m.content}:{role:m.role,content:m.content||'(sin respuesta)'});
  const last=S.chat[S.chat.length-1];abort=new AbortController();
- try{const r=await S.ai(msgs,{cache:false,signal:abort.signal,tools,onText:({text})=>{last.content=text;const el=$('#mlast');if(el)el.innerHTML=md(text)}});last.content=r.text||last.content}
+ try{const r=await S.ai(msgs,{cache:false,signal:abort.signal,...(S.ai.server?{}:{tools}),onText:({text})=>{last.content=text;const el=$('#mlast');if(el)el.innerHTML=md(text)}});last.content=r.text||last.content}
  catch(e){if(abort&&abort.signal.aborted)last.content=(last.content||'')+'\n\n*(Respuesta detenida)*';else last.content=(last.content?last.content+'\n\n':'')+aiErr(e)}
  S.busy=false;abort=null;ls.set(CH(),S.chat.slice(-40));render('keep');$('#cin')?.focus();
 }
