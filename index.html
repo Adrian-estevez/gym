@@ -584,7 +584,7 @@ const mbar=(label,v,t,unit,col)=>`<div class="m"><b>${label}</b><span>${nf(v)} /
 function ring(v,t){const r=52,c=2*Math.PI*r,p=Math.min(1,t?v/t:0);return `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}"/></svg><div><b>${nf(Math.max(0,t-v))}</b><span>kcal restantes</span></div></div>`}
 function context(compact){
  const p=P(),t=targets(),d=tot(DAY(TODAY()).items),L=compact?{d:3,bw:3,r:6,w:5,it:10}:{d:7,bw:8,r:99,w:20,it:99};
- const prof=`Perfil: nombre ${p.name||'?'}; sexo ${p.sex||'?'}; edad ${p.age||'?'}; altura ${p.height?p.height+' cm':'?'}; peso ${p.weight?p.weight+' kg':'?'}; actividad ${p.activity||'?'}; objetivo ${p.goal||'?'}; nivel ${p.level||'?'}; días/semana ${p.days||'?'}; minutos/sesión ${p.minutes||'?'}; material ${p.equip||'?'}; preferencias alimentarias ${p.diet||'ninguna'}; lesiones/notas ${p.notes||'ninguna'}.`;
+ const prof=`Perfil: nombre ${p.name||'?'}; sexo ${p.sex||'?'}; edad ${p.age||'?'}; altura ${p.height?p.height+' cm':'?'}; peso ${p.weight?p.weight+' kg':'?'}; actividad ${p.activity||'?'}; objetivo ${p.goal||'?'}; nivel ${p.level||'?'}; días/semana ${p.days||'?'}; minutos/sesión ${p.minutes||'?'}; material ${p.equip||'?'}; preferencias alimentarias ${p.diet||'ninguna'}; alimentos que NO quiere: ${p.dislike||'ninguno'}; lesiones/notas ${p.notes||'ninguna'}.`;
  const nut=`Objetivos diarios: ${t.kcal} kcal, proteína ${t.p} g, hidratos ${t.c} g, grasa ${t.f} g, agua ${t.water} ml${t.tdee?` (gasto estimado ${t.tdee} kcal)`:''}. Hoy lleva: ${nf(d.kcal)} kcal, P ${nf(d.p)} g, H ${nf(d.c)} g, G ${nf(d.f)} g, agua ${DAY(TODAY()).water||0} ml.`;
  const days=[];for(let i=1;i<=L.d;i++){const x=DAY(addD(TODAY(),-i));if(x.items.length){const q=tot(x.items);days.push(`${x.date}: ${nf(q.kcal)} kcal, P ${nf(q.p)} g`)}}
  const today=DAY(TODAY()).items.slice(0,L.it).map(i=>`${i.meal}: ${i.name} ${i.g||''}g`).join('; ');
@@ -825,7 +825,8 @@ function vProfile(){
  <label>Días por semana${sel('days',['2','3','4','5','6'])}</label><label>Minutos por sesión${sel('minutes',['30','45','60','75','90'])}</label>
  <label>Material${sel('equip',['Gimnasio completo','Mancuernas y barra en casa','Solo mancuernas','Peso corporal'])}</label></div>
  <label>Lesiones o limitaciones<textarea data-pf="notes" rows="2" placeholder="Ej. molestias en la rodilla derecha">${esc(p.notes||'')}</textarea></label></div>
- <div class="card"><header><h2>Alimentación</h2></header><label>Preferencias, alergias o intolerancias<textarea data-pf="diet" rows="2" placeholder="Ej. vegetariano, sin lactosa, no me gusta el pescado">${esc(p.diet||'')}</textarea></label></div>
+ <div class="card"><header><h2>Alimentación</h2></header><label>Preferencias, alergias o intolerancias<textarea data-pf="diet" rows="2" placeholder="Ej. vegetariano, sin lactosa">${esc(p.diet||'')}</textarea></label><br>
+ <label>Alimentos que no quieres en tu dieta<input data-pf="dislike" value="${esc(p.dislike||'')}" placeholder="Ej. atún, brócoli, aguacate"></label><p class="note">Sepáralos con comas. La IA y el generador nunca los incluirán.</p></div>
  <div class="row" style="margin-bottom:24px"><button class="pri" data-act="p-save-full">Guardar y crear mi plan${S.ai?' con IA':''}</button><button class="ghost" data-act="p-save">Solo guardar</button></div>
  <div class="card"><header><div><h2>Copia de seguridad</h2><p>Copia todos tus datos como texto o restaura una copia anterior.</p></div><button class="ghost sm" data-act="bk-copy">Copiar datos</button></header>
  <textarea id="bkin" rows="3" placeholder="Pega aquí una copia para restaurarla"></textarea><button class="sm" data-act="bk-load" style="margin-top:8px">Restaurar copia</button>
@@ -911,7 +912,8 @@ function expertDiet(req){
  const t=targets(),txt=((P().diet||'')+' '+(req||'')).toLowerCase();
  const meat=/pollo|pavo|ternera|carne|jam[oó]n/,fish=/salm[oó]n|at[uú]n|merluza/,dairy=/yogur|queso|leche|whey/,egg=/huevo|claras/,gluten=/pan |pan$|pasta|avena/;
  const vegan=/vegan/.test(txt),veg=vegan||/vegetarian/.test(txt),nofish=veg||/(sin|no)[^.,]*pescado/.test(txt),nolac=vegan||/lactosa|l[aá]cteos/.test(txt),nogl=/gluten|cel[ií]ac/.test(txt);
- const ok=n=>{n=n.toLowerCase()+' ';return !(veg&&meat.test(n))&&!(nofish&&fish.test(n))&&!(nolac&&dairy.test(n))&&!(vegan&&egg.test(n))&&!(nogl&&gluten.test(n))};
+ const DL=dislikes(req);
+ const ok=n=>{const o=n;n=n.toLowerCase()+' ';return !(veg&&meat.test(n))&&!(nofish&&fish.test(n))&&!(nolac&&dairy.test(n))&&!(vegan&&egg.test(n))&&!(nogl&&gluten.test(n))&&!hates(o,DL)};
  const pick=a=>{const f=a.filter(x=>ok(x));return f.length?f[Math.floor(Math.random()*f.length)]:null};
  const it=(name,g)=>{const v=FOODS[name];const k=g/100;return{name:name.replace(/\s*\(.*\)$/,''),g,kcal:Math.round(v[0]*k),p:r1(v[1]*k),c:r1(v[2]*k),f:r1(v[3]*k)}};
  const rd=x=>Math.max(0,Math.round(x/5)*5);
@@ -995,7 +997,7 @@ async function planGen(mode){
 }
 const trainPrompt0=req=>`${SYSX()}\n\n${CTX()}\n\nDiseña un plan de entrenamiento semanal para este usuario. Petición: ${req||'un plan adecuado a su perfil'}.\nDevuelve SOLO JSON: {"plan":"resumen en 1-2 frases de cómo repartir la semana y progresar","routines":[{"name":"nombre corto del día","notes":"enfoque del día","exercises":[{"name":"ejercicio","sets":4,"reps":"8-10","rest":"90 s","tip":"consejo técnico breve"}]}]}. Un objeto por día distinto; entre 4 y 8 ejercicios por día.`;
 const trainPrompt=req=>S.ai&&S.ai.local?`${SYS_LOCAL}\n\n${CTX()}\n\nCrea su plan de entrenamiento semanal (${P().days||3} días, material: ${P().equip||'gimnasio'}). ${req?'Petición: '+req+'. ':''}Responde SOLO con JSON: {"plan":"1 frase","routines":[{"name":"día","exercises":[{"name":"ejercicio","sets":3,"reps":"8-12","rest":"90 s","tip":"consejo corto"}]}]}. Un objeto por día, 4-6 ejercicios por día.`:trainPrompt0(req);
-const dietPrompt0=req=>{const t=targets();return `${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${req||P().diet||'ninguna'}. Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`};
+const dietPrompt0=req=>{const t=targets();return `${SYSX()}\n\n${CTX()}\n\nDiseña un menú de un día con comida española sencilla que se ajuste lo más posible a ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${[P().diet,req].filter(Boolean).join('; ')||'ninguna'}. ${dislikes(req).length?'PROHIBIDO incluir estos alimentos o derivados: '+dislikes(req).join(', ')+'.':''} Devuelve SOLO JSON: {"notes":"1 frase con la idea del menú","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Usa las comidas Desayuno, Comida, Merienda, Cena y, si hace falta, Snacks.`};
 const dietOk=v=>{if(!v||!Array.isArray(v.meals))return false;const q=tot(v.meals.flatMap(m=>m.items||[]).map(x=>nItem(x))),t=targets();return q.kcal>t.kcal*.75&&q.kcal<t.kcal*1.25&&q.p>t.p*.7};
 const dietPrompt=req=>{if(!(S.ai&&S.ai.local))return dietPrompt0(req);const t=targets();return `${SYS_LOCAL}\n\nCrea un menú de un día con comida española sencilla: ${t.kcal} kcal, ${t.p} g proteína, ${t.c} g hidratos, ${t.f} g grasa. Preferencias: ${req||P().diet||'ninguna'}. Responde SOLO con JSON: {"notes":"1 frase","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":100,"kcal":100,"p":10,"c":10,"f":5}]}]}. Comidas: Desayuno, Comida, Merienda, Cena.`};
 /* Generación con IA a partir del perfil */
@@ -1050,12 +1052,27 @@ async function aiTraining(req,onStep){
  }
  return{plan:String(v1.plan||'').slice(0,500),routines};
 }
+const normTxt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const FGROUPS={pescado:['salmon','atun','merluza','pescado','marisco'],pescados:['salmon','atun','merluza','pescado','marisco'],marisco:['marisco','gamba'],carne:['pollo','pavo','ternera','carne','jamon'],carnes:['pollo','pavo','ternera','carne','jamon'],'carne roja':['ternera','carne'],lacteos:['yogur','queso','leche','whey'],huevo:['huevo','claras'],huevos:['huevo','claras'],'frutos secos':['almendra','nuec','nuez','cacahuete'],legumbres:['lenteja','garbanzo','hummus'],fruta:['platano','manzana','fresa','arandano'],verdura:['brocoli','espinaca','ensalada','tomate'],verduras:['brocoli','espinaca','ensalada','tomate']};
+function dislikes(req){
+ const p=P(),terms=[];
+ String(p.dislike||'').split(/[,;\n]|\sy\s|\sni\s/).forEach(x=>terms.push(normTxt(x).trim()));
+ const txt=normTxt((p.diet||'')+'. '+(req||''));
+ const re=/(?:no me gustan?|odio|no como|no quiero|nada de|sin|alergi(?:a|co|ca) (?:a|al)|intolerante (?:a|al)|evito|evitar)\s+([^.;:!?\n]+)/g;let m;
+ while((m=re.exec(txt)))m[1].split(/,|\sy\s|\sni\s|\so\s/).forEach(x=>terms.push(x.trim()));
+ const out=new Set();
+ const clean=t=>{let x=t.trim(),prev;do{prev=x;x=x.replace(/^(no me gustan?|odio|no como|no quiero|nada de|sin|evito|evitar|tampoco|ni|y|el|la|los|las|un|una|unos|unas|de|del|al)\s+/,'').trim()}while(x!==prev);return x.replace(/\s+(tampoco|nada|nunca)$/,'').trim()};
+ terms.map(clean).filter(t=>t.length>=3&&!/^(lactosa|gluten|azucar)$/.test(t)).forEach(t=>{if(FGROUPS[t])FGROUPS[t].forEach(x=>out.add(x));else out.add(t.length>4?t.replace(/(es|s)$/,''):t)});
+ return[...out];
+}
+const hates=(name,list)=>{const n=normTxt(name);return list.some(t=>n.includes(t)||(t.includes(' ')&&t.split(' ').filter(w=>w.length>=4).every(w=>n.includes(w.replace(/(es|s)$/,'')))))};
 function dietRules(req){
  const txt=((P().diet||'')+' '+(req||'')).toLowerCase();
  const meat=/pollo|pavo|ternera|carne|jam[oó]n/,fish=/salm[oó]n|at[uú]n|merluza/,dairy=/yogur|queso|leche|whey/,egg=/huevo|claras/,gluten=/pan |pan$|pasta|avena/;
  const vegan=/vegan/.test(txt),veg=vegan||/vegetarian/.test(txt),nofish=veg||/(sin|no)[^.,]*pescado/.test(txt),nolac=vegan||/lactosa|l[aá]cteos/.test(txt),nogl=/gluten|cel[ií]ac/.test(txt);
- const ok=n=>{n=n.toLowerCase()+' ';return !(veg&&meat.test(n))&&!(nofish&&fish.test(n))&&!(nolac&&dairy.test(n))&&!(vegan&&egg.test(n))&&!(nogl&&gluten.test(n))};
- return{ok,tags:[veg&&(vegan?'vegano':'vegetariano'),nolac&&'sin lactosa',nogl&&'sin gluten',nofish&&!veg&&'sin pescado'].filter(Boolean)};
+ const DL=dislikes(req);
+ const ok=n=>{const o=n;n=n.toLowerCase()+' ';return !(veg&&meat.test(n))&&!(nofish&&fish.test(n))&&!(nolac&&dairy.test(n))&&!(vegan&&egg.test(n))&&!(nogl&&gluten.test(n))&&!hates(o,DL)};
+ return{ok,dl:DL,tags:[veg&&(vegan?'vegano':'vegetariano'),nolac&&'sin lactosa',nogl&&'sin gluten',nofish&&!veg&&'sin pescado'].filter(Boolean)};
 }
 const foodItem=(name,g)=>{const v=FOODS[name],k=g/100;return{name:name.replace(/\s*\(.*\)$/,''),g,kcal:Math.round(v[0]*k),p:r1(v[1]*k),c:r1(v[2]*k),f:r1(v[3]*k)}};
 function balanceDiet(meals,t){
@@ -1072,16 +1089,30 @@ function balanceDiet(meals,t){
  meals.forEach(m=>m.items=m.items.filter(i=>i.g>=3));
  return meals;
 }
+function enforceDiet(meals,R){
+ // Quita lo que el usuario no quiere y, si una comida se queda sin proteína, añade una permitida
+ const subs=['Pechuga de pollo','Pechuga de pavo','Huevo (1 ud ≈ 60 g)','Tofu','Yogur griego 0%','Queso fresco batido 0%','Lentejas cocidas','Garbanzos cocidos','Merluza','Atún al natural','Proteína vegetal en polvo (1 cacito ≈ 30 g)'].filter(R.ok);
+ let removed=0;
+ meals.forEach((m,i)=>{const before=m.items.length;m.items=m.items.filter(it=>R.ok(it.name));removed+=before-m.items.length;
+  if(tot(m.items).p<8&&subs.length){const s=subs[i%subs.length];m.items.push(foodItem(s,/Huevo/.test(s)?120:/polvo/.test(s)?30:150))}
+  const hasCarb=m.items.some(x=>x.kcal&&x.c*4/x.kcal>=.5);
+  if(!hasCarb){const opts=(/desayuno|merienda/i.test(m.meal)?['Avena','Pan integral','Plátano (1 ud ≈ 120 g)','Manzana (1 ud ≈ 180 g)']:['Arroz blanco cocido','Patata cocida','Pasta cocida','Boniato asado','Pan integral']).filter(R.ok);if(opts.length)m.items.push(foodItem(opts[0],/Avena/.test(opts[0])?60:/Pan/.test(opts[0])?60:/Plátano|Manzana/.test(opts[0])?150:200))}
+  const hasFat=m.items.some(x=>x.kcal&&x.f*9/x.kcal>=.6);
+  if(!hasFat&&/comida|cena/i.test(m.meal)){const f=['Aceite de oliva (1 cda ≈ 10 g)','Aguacate','Almendras'].filter(R.ok)[0];if(f)m.items.push(foodItem(f,/Aceite/.test(f)?10:/Aguacate/.test(f)?60:20))}});
+ for(let i=meals.length-1;i>=0;i--)if(!meals[i].items.length)meals.splice(i,1);
+ return removed;
+}
 async function aiDiet(req,onStep){
- const t=targets(),R=dietRules(req),prefs=[P().diet,req].filter(Boolean).join('; ')||'ninguna';
+ const t=targets(),R=dietRules(req),prefs=[P().diet,P().dislike&&'no quiere: '+P().dislike,req].filter(Boolean).join('; ')||'ninguna';
  let meals=[];
  if(!S.ai.local){
   onStep&&onStep('Diseñando tu menú');
   const v=await S.ai.json(dietPrompt(req),{modelTier:'default'});
   meals=(v&&Array.isArray(v.meals)?v.meals:[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x)).filter(i=>i.g>0&&i.kcal>0)})).filter(m=>m.items.length);
   if(meals.length<3)throw{code:'empty'};
+  enforceDiet(meals,R);
   balanceDiet(meals,t);
-  return{notes:(v.notes?String(v.notes).slice(0,300)+' ':'')+'Cantidades ajustadas a tus objetivos.',meals};
+  return{notes:(v.notes?String(v.notes).slice(0,300)+' ':'')+'Cantidades ajustadas a tus objetivos.'+(R.dl.length?' Sin: '+R.dl.join(', ')+'.':''),meals};
  }
  const foods=Object.keys(FOODS).filter(R.ok),prev=[];
  const sch={type:'object',properties:{items:{type:'array',minItems:2,maxItems:5,items:{type:'object',properties:{food:{type:'string',enum:foods},g:{type:'integer',minimum:5,maximum:400}},required:['food','g']}}},required:['items']};
@@ -1092,8 +1123,9 @@ async function aiDiet(req,onStep){
   if(!items.length)throw{code:'empty'};
   prev.push(...items.map(i=>i.name));meals.push({meal,items});
  }
+ enforceDiet(meals,R);
  balanceDiet(meals,t);
- return{notes:`Menú elegido por la IA${R.tags.length?' ('+R.tags.join(', ')+')':''} y ajustado a ${nf(t.kcal)} kcal y ${t.p} g de proteína.`,meals};
+ return{notes:`Menú elegido por la IA${R.tags.length?' ('+R.tags.join(', ')+')':''} y ajustado a ${nf(t.kcal)} kcal y ${t.p} g de proteína.${R.dl.length?' Sin: '+R.dl.join(', ')+'.':''}`,meals};
 }
 /* Plan completo a partir del perfil */
 function profileMissing(){const p=P();return[['sex','sexo'],['age','edad'],['height','altura'],['weight','peso'],['goal','objetivo'],['days','días por semana']].filter(([k])=>!p[k]).map(x=>x[1])}
