@@ -46,6 +46,20 @@ Al final te da la dirección de la app. La contraseña de la base de datos se gu
 
 Por defecto, Supabase pide confirmar el email al registrarse. Puedes desactivarlo en *Authentication* → *Providers* → *Email* → *Confirm email*. El servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora; para muchos usuarios, configura tu propio SMTP en *Authentication* → *Emails*.
 
+## Instalar como app (móvil y PC)
+
+Mi gym es una app web instalable (PWA): tiene manifest, iconos y un service worker (`sw.js`) que la deja abrir sin conexión.
+
+- **Android (Chrome)**: botón *Instalar app* en la app, o menú ⋮ → *Instalar aplicación*.
+- **iPhone (Safari)**: Compartir → *Añadir a pantalla de inicio*.
+- **PC (Chrome o Edge)**: botón *Instalar app* en la barra lateral, o el icono de instalar en la barra de direcciones.
+
+## Cómo crea la IA tu rutina y tu dieta
+
+- **Rutina**: la IA lee tu perfil y decide el reparto semanal. Después diseña cada día por separado eligiendo ejercicios de un catálogo adaptado a tu material y al grupo muscular del día, del que se quitan los ejercicios que agravan las lesiones indicadas. Series, repeticiones y descansos según tu objetivo y nivel.
+- **Dieta**: la IA elige los alimentos de cada comida según tus preferencias y alergias, y la app ajusta los gramos para cuadrar tus calorías y macros.
+- Con la IA del dispositivo cada paso es una petición pequeña con respuesta acotada (JSON con esquema), para que funcione bien incluso con modelos pequeños. Si la IA falla, la app lo dice y puedes reintentar; el generador experto sin IA es un botón aparte.
+
 ## Generador experto (sin IA, funciona en cualquier móvil)
 
 En *Entreno → Generar plan* y *Dieta → Plan de dieta* hay un generador que funciona en cualquier dispositivo, al instante y sin conexión:
