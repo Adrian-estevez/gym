@@ -46,6 +46,17 @@ Al final te da la dirección de la app. La contraseña de la base de datos se gu
 
 Por defecto, Supabase pide confirmar el email al registrarse. Puedes desactivarlo en *Authentication* → *Providers* → *Email* → *Confirm email*. El servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora; para muchos usuarios, configura tu propio SMTP en *Authentication* → *Emails*.
 
+## Quién puede usar la IA
+
+La app es para varias personas, pero tu clave de IA no la puede usar cualquiera:
+
+- **Lista de acceso**: solo los emails que indiques en el script (secreto `AI_ALLOWED_EMAILS`) usan tu clave.
+- **Límite diario**: cada uno de ellos tiene un máximo de usos al día (secreto `AI_DAILY_LIMIT`, 30 por defecto).
+- **Clave propia**: el resto de usuarios puede añadir su propia clave gratuita de Gemini (o de Claude) en *Perfil → Inteligencia artificial*. Sus peticiones usan su clave, no la tuya.
+- Sin acceso ni clave propia, las funciones de IA no aparecen.
+
+Todo se comprueba en el servidor (función `ai`), no en el navegador. Para cambiar la lista o el límite, ejecuta `node setup.mjs` y elige la opción 3 en el paso de IA. Las claves propias de los usuarios se guardan en la tabla `user_ai_keys` de tu proyecto.
+
 ## Seguridad
 
 - La clave *anon* es pública por diseño. La protección real la ponen las políticas **RLS** de `schema.sql`: cada usuario solo puede leer y modificar sus propias filas.

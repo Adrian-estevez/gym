@@ -360,18 +360,32 @@ async function handleSession(session,force){
  if(S.user&&S.user.id===session.user.id&&S.auth==='in')return;
  S.user={id:session.user.id,email:session.user.email||'',name:(session.user.user_metadata||{}).name||''};
  S.mode='sb';S.auth='in';S.loaded=false;S.chat=ls.get(CH(),[]);
- if((window.MIGYM_CONFIG||{}).ai){S.ai=makeSbAi();S.aiState='on'}else{S.ai=null;S.aiState='off'}
+ S.ai=null;S.aiState='off';S.aiAccess=null;
  renderGate();render();
+ checkAi();
  await loadSb();
+}
+async function checkAi(){
+ if(!(window.MIGYM_CONFIG||{}).ai||!S.user)return;
+ try{const st=await aiFetch({action:'status'});S.aiAccess=st;
+  if(st.access&&st.access!=='none'){S.ai=makeSbAi();S.aiState='on'}else{S.ai=null;S.aiState='off'}}
+ catch(e){S.aiAccess={access:'error',error:e.message||''};S.ai=null;S.aiState='off'}
+ render(true);
+}
+async function aiFetch(body,signal){
+ const C=window.MIGYM_CONFIG;const {data}=await sb.auth.getSession();const tk=data.session&&data.session.access_token;
+ if(!tk)throw{code:'auth',message:'Tu sesión ha caducado. Vuelve a iniciar sesión.'};
+ const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/functions/v1/ai',{method:'POST',signal,headers:{Authorization:'Bearer '+tk,apikey:C.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){if(d.code==='no_access'||d.code==='quota')setTimeout(checkAi,0);throw{code:r.status===429?'rate_limited':'server',message:d.error||d.message||('HTTP '+r.status)}}
+ return d;
 }
 function makeSbAi(){
  const C=window.MIGYM_CONFIG;
  const call=async(input,opts={},json=false)=>{
-  const {data}=await sb.auth.getSession();const tk=data.session&&data.session.access_token;if(!tk)throw{code:'auth',message:'Tu sesión ha caducado. Vuelve a iniciar sesión.'};
   const messages=typeof input==='string'?[{role:'user',content:input}]:input;
-  const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/functions/v1/ai',{method:'POST',signal:opts.signal,headers:{Authorization:'Bearer '+tk,apikey:C.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({messages,json,max_tokens:json?4000:1500})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw{code:r.status===429?'rate_limited':'server',message:d.error||d.message||('HTTP '+r.status)};
+  const d=await aiFetch({messages,json,max_tokens:json?4000:1500},opts.signal);
+  if(S.aiAccess&&S.aiAccess.access==='shared')S.aiAccess.used=(S.aiAccess.used||0)+1;
   const text=String(d.text||'');if(opts.onText)opts.onText({text,delta:text});return{text};
  };
  const f=(input,opts)=>call(input,opts,false);
@@ -495,7 +509,7 @@ function context(){
 function normRoutine(i){return{id:uid(),created:Date.now(),name:String(i.name||'Rutina').slice(0,60),notes:i.notes?String(i.notes).slice(0,400):'',exercises:(i.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name).slice(0,60),sets:Math.max(1,Math.round(num(e.sets))||3),reps:String(e.reps??'10').slice(0,12),rest:e.rest?String(e.rest).slice(0,20):'',tip:e.tip?String(e.tip).slice(0,240):''}))}}
 const nItem=(i,meal)=>({id:uid(),meal:MEALS.includes(i.meal)?i.meal:(MEALS.includes(meal)?meal:'Snacks'),name:String(i.name||'Alimento').slice(0,60),g:Math.round(num(i.g)),kcal:Math.round(num(i.kcal)),p:r1(num(i.p)),c:r1(num(i.c)),f:r1(num(i.f))});
 async function addItems(date,items){const d=JSON.parse(JSON.stringify(DAY(date)));d.items.push(...items);await put(d)}
-function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return 'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'))return 'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
+function aiErr(e){if(e&&e.code==='not_granted'){S.ai=null;S.aiState='off';return 'La IA no tiene permiso en esta página.'}if(e&&e.code==='rate_limited')return e.message||'Demasiadas peticiones seguidas. Espera un momento.';if(e&&(e.code==='server'||e.code==='auth'))return 'No he podido responder: '+e.message;return 'No he podido responder ahora mismo. Inténtalo de nuevo.'}
 
 /* ---------- render ---------- */
 let wro=null;
@@ -546,7 +560,7 @@ function vHome(){
 
 /* Coach */
 function vCoach(){
- if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>La IA no está activada en esta web. Para activarla, ejecuta <code>node setup.mjs</code> y elige un proveedor de IA. El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
+ if(S.aiState==='off')return ph('Coach IA','')+`<div class="card"><p>${S.mode==='sb'&&(window.MIGYM_CONFIG||{}).ai?'No tienes acceso a la IA de la app. Puedes activarla con tu propia clave gratuita de Gemini en <button class="sm ghost" data-go="perfil">Perfil</button>.':'La IA no está activada en esta web. Para activarla, ejecuta <code>node setup.mjs</code> y elige un proveedor de IA.'} El resto de la app (entreno, dieta, progreso) funciona igualmente.</p></div>`;
  const t=targets(),d=tot(DAY(TODAY()).items);
  return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.',S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
@@ -716,7 +730,20 @@ function vProfile(){
  <div class="card"><header><div><h2>Copia de seguridad</h2><p>Copia todos tus datos como texto o restaura una copia anterior.</p></div><button class="ghost sm" data-act="bk-copy">Copiar datos</button></header>
  <textarea id="bkin" rows="3" placeholder="Pega aquí una copia para restaurarla"></textarea><button class="sm" data-act="bk-load" style="margin-top:8px">Restaurar copia</button>
  <p class="note">Tus datos se guardan en tu cuenta y solo tú puedes verlos.</p></div>
+ ${S.mode==='sb'&&(window.MIGYM_CONFIG||{}).ai?vAiCard():''}
  ${S.mode==='sb'?`<div class="card"><header><div><h2>Cuenta</h2><p>${esc(S.user.email)}</p></div><button class="danger" data-act="logout">Cerrar sesión</button></header></div>`:''}`;
+}
+
+function vAiCard(){
+ const a=S.aiAccess;let st;
+ if(!a)st='<p class="note">Comprobando tu acceso…</p>';
+ else if(a.access==='shared')st=`<p>Tienes acceso a la IA de la app: <b>${a.used||0} de ${a.limit}</b> usos hoy.</p><p class="note">Si quieres usarla sin límite, añade tu propia clave.</p>`;
+ else if(a.access==='own')st=`<p>Estás usando <b>tu propia clave</b> de ${a.provider==='anthropic'?'Claude (Anthropic)':'Gemini'}.</p><button class="danger sm" data-act="aikey-del">Quitar mi clave</button>`;
+ else if(a.access==='error')st=`<p class="note">No se pudo comprobar el acceso a la IA${a.error?': '+esc(a.error):''}.</p><button class="sm" data-act="ai-recheck">Reintentar</button>`;
+ else st='<p>No tienes acceso a la IA de la app. Puedes usarla con tu propia clave gratuita de Gemini.</p>';
+ const form=a&&a.access!=='own'&&a.access!=='error'?`<div class="f2" style="margin-top:12px"><label>Proveedor<select id="aiprov"><option value="gemini">Gemini (Google), gratis</option><option value="anthropic">Claude (Anthropic), de pago</option></select></label><label>Tu clave<input id="aikey" type="password" autocomplete="off" placeholder="AIza…"></label></div>
+  <div class="row"><button class="pri" data-act="aikey-save">Guardar mi clave</button></div><p class="note">Consigue una clave gratis en aistudio.google.com/apikey. Se guarda en tu cuenta y solo la usa el servidor para tus peticiones.</p>`:'';
+ return `<div class="card"><header><div><h2>Inteligencia artificial</h2><p>Planes de entreno y dieta, coach y cálculo de comidas</p></div></header>${st}${form}</div>`;
 }
 
 /* ---------- IA ---------- */
@@ -845,6 +872,11 @@ const A={
   const b=BW();if(b[b.length-1].date===d){const p={...P(),kind:'profile',id:'profile',weight:String(r1(kg))};await put(p)}render();toast('Peso guardado')},
  'bw-del':async b=>{if(await ask('¿Borrar este registro de peso?','Borrar')){await del(b.dataset.id);render()}},
  'p-save':async()=>{const p={...P(),kind:'profile',id:'profile'};document.querySelectorAll('[data-pf]').forEach(el=>p[el.dataset.pf]=el.value.trim());await put(p);render();toast('Perfil guardado')},
+ 'ai-recheck':()=>{S.aiAccess=null;render();checkAi()},
+ 'aikey-save':async()=>{const prov=$('#aiprov').value,key=($('#aikey').value||'').trim();if(key.length<20){toast('Pega una clave válida');return}
+  const {error}=await sb.from('user_ai_keys').upsert({user_id:S.user.id,provider:prov,api_key:key,updated_at:new Date().toISOString()});
+  if(error){toast('No se pudo guardar la clave');return}toast('Clave guardada');S.aiAccess=null;render();checkAi()},
+ 'aikey-del':async()=>{if(!await ask('¿Quitar tu clave de IA?','Quitar'))return;const {error}=await sb.from('user_ai_keys').delete().eq('user_id',S.user.id);if(error){toast('No se pudo quitar');return}S.aiAccess=null;render();checkAi()},
  logout:async()=>{if(!await ask('¿Cerrar sesión en este dispositivo?','Cerrar sesión'))return;try{await sb.auth.signOut()}catch(e){}handleSession(null)},
  retry:()=>loadSb(),
  reload:()=>location.reload(),

@@ -111,7 +111,7 @@ for (let i = 0; ; i++) {
   try { await sb(`/projects/${ref}/database/query`, { method: 'POST', body: { query: schema } }); break; }
   catch (e) { if (i >= 5) fail(`No se pudo crear la tabla: ${e.message}`); await sleep(5000); }
 }
-console.log(c.ok('Tabla "docs" creada con sus políticas de seguridad'));
+console.log(c.ok('Tablas creadas con sus políticas de seguridad'));
 
 console.log(c.step('4/7 · Inicio de sesión'));
 const confirm = await ask('¿Pedir confirmación por email al registrarse? (s/n)', 's');
@@ -126,17 +126,31 @@ let aiOn = /ai:\s*true/.test(prevCfg);
 console.log('La IA genera planes de entreno y de dieta, calcula comidas descritas y responde en el coach.');
 console.log('  1. Gemini (Google): tiene nivel gratuito. Clave en https://aistudio.google.com/apikey');
 console.log('  2. Claude (Anthropic): de pago, céntimos por plan. Clave en https://console.anthropic.com/settings/keys');
+if (aiOn) console.log('  3. Cambiar solo quién puede usarla y el límite diario');
 console.log(`  n. ${aiOn ? 'Dejarla como está (ya configurada)' : 'Ahora no'}`);
 const prov = (await ask('Elige', aiOn ? 'n' : '1')).toLowerCase();
+async function askAccess() {
+  console.log('\nTu clave de IA solo la podrán usar los emails que indiques (los demás pueden añadir su propia clave en Perfil).');
+  let emails = '';
+  while (!emails) emails = (await ask('Emails con acceso a tu IA, separados por comas (el tuyo primero)')).toLowerCase().replace(/\s+/g, '');
+  const lim = String(Math.max(1, parseInt(await ask('Límite de usos de IA por persona y día', '30')) || 30));
+  await sb(`/projects/${ref}/secrets`, { method: 'POST', body: [{ name: 'AI_ALLOWED_EMAILS', value: emails }, { name: 'AI_DAILY_LIMIT', value: lim }] });
+  console.log(c.ok(`Acceso a tu IA: ${emails.split(',').length} persona(s), ${lim} usos al día cada una`));
+}
+if (prov === '3' && aiOn) {
+  try { await askAccess(); await deployFn(readFileSync('supabase/functions/ai/index.ts', 'utf8')); console.log(c.ok('Función "ai" actualizada')); }
+  catch (e) { console.log(c.err('No se pudo actualizar el acceso: ' + e.message)); }
+}
 if (prov === '1' || prov === '2') {
   const name = prov === '1' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY', other = prov === '1' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY';
   const key = await ask(prov === '1' ? 'Pega la clave de Gemini (empieza por AIza)' : 'Pega la clave de Anthropic (empieza por sk-ant-)');
   if (!key) console.log(c.err('Sin clave: me salto la IA.'));
   else {
     try {
-      try { await sb(`/projects/${ref}/secrets`, { method: 'DELETE', body: [other, 'AI_MODEL'] }); } catch {}
+      try { await sb(`/projects/${ref}/secrets`, { method: 'DELETE', body: [other] }); } catch {}
       await sb(`/projects/${ref}/secrets`, { method: 'POST', body: [{ name, value: key }] });
       console.log(c.ok('Clave guardada como secreto en Supabase (no se sube a GitHub)'));
+      await askAccess();
       const code = readFileSync('supabase/functions/ai/index.ts', 'utf8');
       await deployFn(code);
       console.log(c.ok('Función "ai" desplegada'));
