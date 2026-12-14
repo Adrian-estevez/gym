@@ -360,7 +360,7 @@ async function loadSb(){
  S.loadErr=false;render();
  try{const rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('docs').select('col,id,data').eq('user_id',S.user.id).range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
   S.all={};S.routines=[];rows.forEach(r=>{if(!r.data)return;if(r.col==='r')S.routines.push(r.data);else S.all[r.id]=r.data});S.loaded=true}
- catch(e){S.loadErr=true}
+ catch(e){S.loadErr=String(e&&(e.message||e.code)||'error');console.error(e)}
  render();
 }
 const authErr=e=>{const m=String(e&&e.message||e||'');
@@ -485,7 +485,7 @@ function render(fromData){
  $('#sidefoot').innerHTML=S.mode==='db'?'Sesión con tu cuenta de Claude':`<span>${esc(S.user.name||'')}</span><small>${esc(S.user.email)}</small><button data-act="logout">Cerrar sesión</button>`;
  $('#exlist').innerHTML=allEx().map(n=>`<option value="${esc(n)}">`).join('');
  $('#foodlist').innerHTML=[...Object.keys(FOODS),...recentFoods().map(f=>f.name)].filter((x,i,a)=>a.indexOf(x)===i).map(n=>`<option value="${esc(n)}">`).join('');
- if(!S.loaded){v.innerHTML=S.loadErr?'<div class="card empty"><p>No se pudieron cargar tus datos.</p><button class="pri" data-act="retry">Reintentar</button></div>':'<p class="note"><span class="dots">Cargando tus datos</span></p>';return}
+ if(!S.loaded){v.innerHTML=S.loadErr?`<div class="card empty"><p>No se pudieron cargar tus datos.</p>${typeof S.loadErr==='string'?`<p class="note">Detalle: ${esc(S.loadErr)}</p>`:''}<button class="pri" data-act="retry">Reintentar</button></div>`:'<p class="note"><span class="dots">Cargando tus datos</span></p>';return}
  v.innerHTML=({inicio:vHome,coach:vCoach,entreno:vTrain,dieta:vDiet,progreso:vProg,perfil:vProfile})[S.view]();
  if(S.view==='coach'&&fromData!=='keep'){const c=$('.chat');if(c&&c.lastElementChild&&S.chat.length)c.lastElementChild.scrollIntoView({block:'nearest'})}
  if(wro){wro.disconnect();wro=null}

@@ -12,6 +12,10 @@ create table if not exists public.docs (
 
 alter table public.docs enable row level security;
 
+-- Permisos de la API para usuarios con sesión iniciada (los proyectos nuevos no los dan por defecto).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+
 -- Cada usuario solo puede ver y modificar sus propios datos.
 drop policy if exists "docs_select_own" on public.docs;
 drop policy if exists "docs_insert_own" on public.docs;
