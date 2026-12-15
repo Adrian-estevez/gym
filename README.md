@@ -46,6 +46,16 @@ Al final te da la dirección de la app. La contraseña de la base de datos se gu
 
 Por defecto, Supabase pide confirmar el email al registrarse. Puedes desactivarlo en *Authentication* → *Providers* → *Email* → *Confirm email*. El servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora; para muchos usuarios, configura tu propio SMTP en *Authentication* → *Emails*.
 
+## Más funciones
+
+- **Récords personales**: al guardar un entreno, la app detecta si has superado tu mejor marca en algún ejercicio y lo avisa. En Progreso tienes la lista de récords.
+- **Rachas y logros**: días seguidos apuntando comida, semanas cumpliendo tus entrenos, días con tu proteína y 20 logros desbloqueables.
+- **Revisión semanal**: resumen de tu semana (entrenos, calorías, proteína, peso, récords) con valoración y ajustes para la siguiente, con IA o con reglas.
+- **Fotos de progreso**: se guardan reducidas en tu cuenta; elige dos para compararlas lado a lado.
+- **Lista de la compra**: sumada a partir del menú semanal (toda la semana, de hoy al domingo o solo hoy), agrupada por secciones, con casillas y botón para copiarla.
+- **Recetas**: la IA explica cómo preparar cada comida del menú con sus ingredientes y cantidades.
+- **Escáner de código de barras** (web): usa la cámara y los datos abiertos de [Open Food Facts](https://world.openfoodfacts.org); los productos escaneados se guardan como alimentos propios.
+
 ## Instalar como app (móvil y PC)
 
 Mi gym es una app web instalable (PWA): tiene manifest, iconos y un service worker (`sw.js`) que la deja abrir sin conexión.
