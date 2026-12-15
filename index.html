@@ -156,6 +156,7 @@ code{font-size:14px;background:var(--soft);padding:1px 6px;border-radius:5px}
 .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .qa button{justify-content:start;display:flex;gap:10px;align-items:center;text-align:start;background:var(--soft);font-weight:600}
 .qa svg{width:20px;stroke:var(--acc);flex:none}
+.editbox{display:flex;gap:8px;margin:4px 0 12px}.editbox input{flex:1}.pend{border:1.5px solid var(--pro)}.pend .adv b{color:var(--pro)}
 .fullp{border:1.5px solid var(--acc);background:linear-gradient(180deg,var(--accs),var(--card) 140px)}
 .fullp p{margin:6px 0 0}.adv ul{margin:10px 0 0;padding-left:20px}.adv li{margin:4px 0}.adv b{color:var(--acc)}
 .tip{background:var(--side);color:#e9ebf0;border:0}
@@ -303,7 +304,7 @@ const MEALS=['Desayuno','Comida','Merienda','Cena','Snacks'];
 const COMMON=['Press banca','Press inclinado con mancuernas','Sentadilla','Sentadilla búlgara','Peso muerto','Peso muerto rumano','Press militar','Remo con barra','Remo con mancuerna','Dominadas','Jalón al pecho','Fondos','Prensa','Zancadas','Hip thrust','Curl femoral','Extensión de cuádriceps','Elevación de gemelos','Elevaciones laterales','Face pull','Curl bíceps','Curl martillo','Extensión tríceps','Press francés','Aperturas','Plancha','Abdominales'];
 /* valores aproximados por 100 g: kcal, proteína, hidratos, grasa */
 const FOODS={'Pechuga de pollo':[165,31,0,3.6],'Pechuga de pavo':[135,30,0,1.5],'Ternera magra':[158,26,0,6],'Carne picada 5%':[137,21,0,5],'Jamón serrano':[241,31,0,13],'Salmón':[208,20,0,13],'Atún al natural':[116,26,0,1],'Merluza':[76,17,0,0.8],'Huevo (1 ud ≈ 60 g)':[143,12.6,0.7,9.5],'Claras de huevo':[52,11,0.7,0.2],'Tofu':[76,8,1.9,4.8],'Yogur griego 0%':[59,10,3.6,0.4],'Queso fresco batido 0%':[46,8,3.5,0.2],'Leche semidesnatada':[46,3.3,4.8,1.6],'Queso curado':[390,25,1,32],'Proteína whey (1 cacito ≈ 30 g)':[400,80,8,6],'Proteína vegetal en polvo (1 cacito ≈ 30 g)':[380,78,6,7],'Arroz blanco cocido':[130,2.7,28,0.3],'Arroz integral cocido':[123,2.7,26,1],'Pasta cocida':[158,5.8,31,0.9],'Avena':[389,16.9,66,6.9],'Pan integral':[247,13,41,3.4],'Pan blanco':[265,9,49,3.2],'Patata cocida':[87,1.9,20,0.1],'Boniato asado':[90,2,21,0.2],'Lentejas cocidas':[116,9,20,0.4],'Garbanzos cocidos':[164,8.9,27,2.6],'Plátano (1 ud ≈ 120 g)':[89,1.1,23,0.3],'Manzana (1 ud ≈ 180 g)':[52,0.3,14,0.2],'Fresas':[32,0.7,7.7,0.3],'Arándanos':[57,0.7,14,0.3],'Brócoli':[34,2.8,7,0.4],'Espinacas':[23,2.9,3.6,0.4],'Tomate':[18,0.9,3.9,0.2],'Ensalada mixta':[20,1.2,3.5,0.2],'Aguacate':[160,2,8.5,14.7],'Aceite de oliva (1 cda ≈ 10 g)':[884,0,0,100],'Almendras':[579,21,22,50],'Nueces':[654,15,14,65],'Crema de cacahuete':[588,25,20,50],'Hummus':[166,8,14,10],'Chocolate negro 85%':[600,10,20,46],'Miel':[304,0.3,82,0]};
-const CHIPS=['Revisa mi plan y dime cómo empezar esta semana','Créame una rutina de 4 días para ganar músculo','¿Cuántas calorías y proteína necesito?','Analiza mi semana: entreno y alimentación','Hazme un menú para hoy con mis macros','Hoy tengo 30 minutos, ¿qué entreno?','¿Cómo mejoro mi press banca?'];
+const CHIPS=['Cambia algo de mi dieta: …','Cambia un ejercicio de mi rutina: …','Revisa mi plan y dime cómo empezar esta semana','Créame una rutina de 4 días para ganar músculo','¿Cuántas calorías y proteína necesito?','Analiza mi semana: entreno y alimentación','Hazme un menú para hoy con mis macros','Hoy tengo 30 minutos, ¿qué entreno?','¿Cómo mejoro mi press banca?'];
 const SYS='Eres un entrenador personal y nutricionista deportivo experto, profesional y cercano, dentro de la app "Mi gym". Responde siempre en español, de forma práctica y concisa (unas 250 palabras como máximo salvo que te pidan más). Usa listas cortas y **negritas** para lo clave; no uses tablas. Basa los consejos en el perfil, los objetivos nutricionales, el registro de entrenos y el diario de comidas del usuario, y cita sus datos cuando existan. Herramientas: save_routine para guardar rutinas (una llamada por día distinto); add_food para apuntar comidas en su diario si lo pide; save_diet_plan para guardar un plan de dieta de un día. Tras usar una herramienta, resume lo guardado. Los valores nutricionales son estimaciones. No hagas diagnósticos médicos: ante dolor persistente, lesión, patologías o trastornos de la conducta alimentaria, recomienda consultar a un profesional sanitario.';
 
 const KNOW=' Pautas de referencia: hipertrofia con 10-20 series semanales por grupo muscular, entre 6 y 12 repeticiones (de 5 a 30 también sirven cerca del fallo, dejando 1-3 repeticiones en reserva); fuerza con 3-6 repeticiones y descansos de 2-4 min; progresión doble (sube repeticiones y luego peso); cada grupo muscular 2 veces por semana. Proteína 1,6-2,2 g por kg; déficit del 15-25 % para perder grasa (0,5-1 % del peso por semana); superávit del 5-10 % para ganar músculo; dormir 7-9 h.';
@@ -663,7 +664,7 @@ function vCoach(){
  return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.'+(S.ai&&S.ai.local?` · IA en tu dispositivo (${esc(LMODELS[S.local.pref].name)})`:''),S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
   ${S.chat.length?'':`<div class="hello"><i>${ico('coach')}</i><div><b>¿En qué te ayudo hoy?</b><p>Puedo crear y guardar rutinas, apuntar comidas en tu diario, diseñarte un menú o analizar tu progreso.</p></div></div>`}
-  <div class="chat">${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1?' id="mlast"':''}>${m.role==='user'?esc(m.content):(m.content?md(m.content):'<span class="dots">Pensando</span>')}</div>`).join('')}</div>
+  <div class="chat">${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1?' id="mlast"':''}>${m.role==='user'?esc(m.content):(m.content?md(m.content):'<span class="dots">'+(S.editBusy==='chat'?'Preparando los cambios':'Pensando')+'</span>')}${m.pendingId&&S.pending&&S.pending.id===m.pendingId?'<div class="row" style="margin-top:10px"><button class="pri sm" data-act="edit-apply">Aplicar cambios</button><button class="ghost sm" data-act="edit-discard">Descartar</button></div>':''}</div>`).join('')}</div>
   ${S.chat.length?'':`<div class="chips">${CHIPS.map(c=>`<button data-act="chip">${esc(c)}</button>`).join('')}</div>`}
   <form id="cf"><textarea id="cin" placeholder="Escribe tu pregunta…" aria-label="Mensaje para el coach" rows="1"></textarea>${S.busy?'<button type="button" class="ghost" data-act="stop">Parar</button>':'<button class="pri">Enviar</button>'}</form>
  </div>
@@ -683,12 +684,13 @@ function vTrain(){
   `<div class="card"><ul class="exl">${r.exercises.map(e=>{const p=lastSets(e.name);return `<li><b>${esc(e.name)}</b><em>${esc(e.sets)} × ${esc(e.reps)}</em>
    <small>${e.rest?'Descanso '+esc(e.rest)+' · ':''}${p?'Última vez: '+esc(p.map(s=>s.kg+'×'+s.reps).join(' · ')):'Sin registros aún'}${e.tip?'<br>'+esc(e.tip):''}</small>
    ${S.ai?`<button class="sm ghost" data-act="tech" data-n="${esc(e.name)}">Técnica y consejos</button>`:''}</li>`}).join('')}</ul></div>
+  ${vPending('routine')}${S.ai?`<div class="card">${vEditBox('rt','Pide un cambio: ej. quita las sentadillas, me molesta la rodilla')}</div>`:''}
   <div class="row">${S.ai?'<button data-act="improve">Mejorar con IA</button>':''}<button class="danger" data-act="del-r">Eliminar rutina</button></div>`;
  const sub=S.sub.entreno;
  if(sub==='registro')return ph('Entreno','Tu registro de sesiones','<button class="pri" data-act="l-new">Registrar entreno</button>')+seg+vRegistro();
  if(sub==='generar')return ph('Entreno','Diseña tu plan semanal')+seg+vGen();
  const rs=RT();
- return ph('Entreno','Tu biblioteca de rutinas',`<button class="ghost" data-act="new-r">Nueva rutina</button>`)+seg+
+ return ph('Entreno','Tu biblioteca de rutinas',`<button class="ghost" data-act="new-r">Nueva rutina</button>`)+seg+vPending('routine')+
   (rs.length?`<div class="grid">${rs.map(r=>`<button class="rt" data-act="open-r" data-id="${esc(r.id)}"><span class="tag">${r.auto?'Tu plan · ':''}${r.exercises.length} ejercicios</span><b>${esc(r.name)}</b><span>${esc(r.exercises.slice(0,4).map(e=>e.name).join(', '))}${r.exercises.length>4?'…':''}</span></button>`).join('')}</div>`:
   `<div class="card empty"><p>Todavía no tienes rutinas.</p><div class="row" style="justify-content:center"><button class="pri" data-act="sub" data-k="entreno" data-s="generar">Generar mi plan</button><button class="ghost" data-act="new-r">Crear a mano</button></div></div>`);
 }
@@ -759,8 +761,10 @@ function vPlan(){
  <textarea id="preq" rows="2" placeholder="Preferencias para este plan: ej. comida de táper, sin lactosa, 4 comidas, presupuesto bajo">${esc(S.planReq)}</textarea>
  ${S.planErr&&!S.planBusy?`<p class="gmsg err">${esc(S.planErr)}</p>`:''}<div class="row">${S.ai?`<button class="pri" data-act="plan-gen" ${S.planBusy?'disabled':''}>${S.planBusy?`<span class="dots">${esc(S.planStep||'Preparando tu menú')}</span>`:S.planErr?'Reintentar con IA':'Generar con IA'}</button>`:''}<button class="${S.ai?'ghost" style="color:#fff;border-color:rgba(255,255,255,.3)':'pri'}" data-act="plan-x2">${S.ai?'Generador rápido (sin IA)':pl?'Generar otro plan':'Generar plan'}</button></div>
  <p class="note">${S.ai?'El generador rápido cuadra tus macros con la base de alimentos al instante.':'Menú calculado al instante con tu base de alimentos, ajustado a tus calorías y macros. Funciona en cualquier dispositivo.'}</p></div>`}
+ ${vPending('diet')}
  ${pl?`<div class="card"><header><div><h2>Tu plan actual</h2><p>${esc(pl.notes||'')}${pl.created?' · creado el '+esc(fd(ymd(new Date(pl.created)))):''}</p></div></header>
  ${(()=>{const all=pl.meals.flatMap(m=>m.items),q=tot(all);return `<div class="macro3"><div><b>${nf(q.kcal)}</b><span>kcal</span></div><div><b>${nf(q.p)} g</b><span>proteína</span></div><div><b>${nf(q.c)} / ${nf(q.f)} g</b><span>hidratos / grasa</span></div></div><br>`})()}
+ ${vEditBox('diet','Pide un cambio: ej. cambia el atún de la comida por pollo')}
  ${pl.meals.map((m,i)=>{const q=tot(m.items);return `<div class="meal"><div>${esc(m.meal)}<span>${nf(q.kcal)} kcal · P ${nf(q.p)} g</span></div>${m.items.map(it=>`<div class="fi" style="grid-template-columns:minmax(0,1fr) auto"><div>${esc(it.name)}<small>${it.g?it.g+' g · ':''}P ${it.p} · H ${it.c} · G ${it.f}</small></div><b>${nf(it.kcal)} kcal</b></div>`).join('')}<button class="sm ghost" data-act="plan-add" data-i="${i}">Añadir al diario de hoy</button></div>`}).join('')}
  <br><button class="danger sm" data-act="plan-del">Borrar plan</button></div>`:`<div class="card empty">Aún no tienes un plan. Genera uno arriba.</div>`}`;
 }
@@ -959,9 +963,126 @@ const tools=[
   execute:async i=>{await savePlan(i);toast('Plan de dieta guardado');return{ok:true}}}
 ];
 async function savePlan(i){const meals=(i.meals||[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x,'Snacks'))})).filter(m=>m.items.length);if(!meals.length)throw new Error('Plan vacío');await put({kind:'plan',id:'plan',created:Date.now(),notes:String(i.notes||'').slice(0,400),meals})}
+/* ---------- Cambios con IA (dieta y rutinas) ---------- */
+const DIET_W=/\b(dieta|menu|comida|comidas|desayuno|almuerzo|merienda|cena|snack|plato|alimento|alimentos|calorias|proteina|hidratos|grasa|gramos)\b/;
+const ROUT_W=/\b(rutina|rutinas|entreno|entrenamiento|ejercicio|ejercicios|dia de|series|repeticiones|reps|descanso|torso|pierna|empuje|tiron|full body|brazo|brazos|pecho|espalda|hombro|gluteo)\b/;
+const EDIT_W=/\b(cambi\w*|quit\w*|sustitu\w*|reemplaz\w*|pon\w*|añad\w*|anad\w*|elimin\w*|borr\w*|mete\w*|saca\w*|no quiero|no me gusta\w*|en vez de|en lugar de|mas|menos|sube|baja|reduce|aumenta|modific\w*)\b/;
+function editIntent(text){
+ const t=normTxt(text);if(!EDIT_W.test(t))return null;
+ const pl=PLAN(),rs=S.routines;
+ const foodHit=pl&&pl.meals.some(m=>m.items.some(i=>{const w=normTxt(i.name).split(' ')[0];return w.length>3&&t.includes(w)}));
+ const exHit=rs.some(r=>normTxt(r.name).length>2&&t.includes(normTxt(r.name))||r.exercises.some(e=>{const w=normTxt(e.name).split(' ').slice(0,2).join(' ');return w.length>4&&t.includes(w)}));
+ const d=(DIET_W.test(t)||foodHit)&&pl,r=(ROUT_W.test(t)||exHit)&&rs.length;
+ if(d&&r)return foodHit&&!exHit?'diet':exHit&&!foodHit?'routine':DIET_W.test(t)?'diet':'routine';
+ return d?'diet':r?'routine':null;
+}
+const planCompact=pl=>pl.meals.map(m=>({meal:m.meal,items:m.items.map(i=>({name:i.name,g:i.g,kcal:i.kcal,p:i.p,c:i.c,f:i.f}))}));
+const foodKey=n=>Object.keys(FOODS).find(k=>normTxt(k).startsWith(normTxt(n)))||null;
+async function editDiet(req){
+ const pl=PLAN();if(!pl)throw{code:'local',message:'Aún no tienes un plan de dieta. Créalo primero en Dieta → Plan de dieta.'};
+ const t=targets(),R=dietRules(req),dl=R.dl;
+ let meals,summary='';
+ if(!(S.ai&&S.ai.local)){
+  const v=await S.ai.json(`${SYSX()}\n\n${profileBrief()} Objetivos diarios: ${t.kcal} kcal, ${t.p} g proteína, ${t.c} g hidratos, ${t.f} g grasa. ${dl.length?'PROHIBIDO usar: '+dl.join(', ')+'.':''}\nSu plan de dieta actual (JSON): ${JSON.stringify(planCompact(pl))}\n\nEl usuario pide: "${req}"\n\nDevuelve SOLO JSON con el plan COMPLETO tras el cambio: {"summary":"qué has cambiado, 1-2 frases","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Cambia solo lo que pide y deja el resto igual. Si quita algo, sustitúyelo por un alimento equivalente en macros. Valores nutricionales realistas.`,{modelTier:'default'});
+  meals=(v&&Array.isArray(v.meals)?v.meals:[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x)).filter(i=>i.g>0&&i.kcal>0)})).filter(m=>m.items.length);
+  summary=v&&v.summary?String(v.summary).slice(0,300):'';
+ }else{
+  const foods=Object.keys(FOODS).filter(R.ok);
+  const cur=pl.meals.map(m=>`${m.meal}: `+m.items.map(i=>`${i.name} ${i.g} g`).join(', ')).join('\n');
+  const sch={type:'object',properties:{summary:{type:'string'},meals:{type:'array',minItems:pl.meals.length,maxItems:pl.meals.length,items:{type:'object',properties:{meal:{type:'string',enum:pl.meals.map(m=>m.meal)},items:{type:'array',minItems:1,maxItems:6,items:{type:'object',properties:{food:{type:'string',enum:foods},g:{type:'integer',minimum:5,maximum:400}},required:['food','g']}}},required:['meal','items']}}},required:['summary','meals']};
+  const v=await S.ai.json(`${SYS_LOCAL}\n\nSu menú actual:\n${cur}\n\nEl usuario pide: "${req}"\n\nDevuelve el menú COMPLETO tras el cambio, con todas las comidas. Cambia solo lo que pide y deja el resto igual; si quitas un alimento, pon otro parecido de la lista. En "summary" explica el cambio en una frase. Responde en JSON.`,{schema:sch});
+  meals=(v&&v.meals||[]).map(m=>({meal:m.meal,items:(m.items||[]).filter(x=>FOODS[x.food]).map(x=>foodItem(x.food,Math.max(5,Math.min(400,parseInt(x.g)||50))))})).filter(m=>m.items.length);
+  summary=v&&v.summary?String(v.summary).slice(0,300):'';
+ }
+ if(meals.length<Math.min(3,pl.meals.length))throw{code:'empty'};
+ enforceDiet(meals,R);
+ // Solo se reajustan las comidas que han cambiado, y solo si el día se aleja de los objetivos
+ const changed=new Set(dietDiff(pl.meals,meals).filter(x=>x.rem.length||x.add.length).map(x=>normTxt(x.meal)));
+ const only=new Set(meals.filter(m=>changed.has(normTxt(m.meal))).flatMap(m=>m.items));
+ const q=tot(meals.flatMap(m=>m.items));
+ if(Math.abs(q.kcal-t.kcal)>t.kcal*.12||q.p<t.p*.88||q.p>t.p*1.2)balanceDiet(meals,t,only.size?only:null,true);
+ const newDl=dislikes(req).filter(x=>!dislikes('').includes(x));
+ return{kind:'diet',req,summary,meals,addDislike:newDl,notes:pl.notes};
+}
+async function editRoutines(req){
+ const t=normTxt(req);let targets_=S.routines.filter(r=>t.includes(normTxt(r.name))||r.exercises.some(e=>{const w=normTxt(e.name).split(' ').slice(0,2).join(' ');return w.length>4&&t.includes(w)}));
+ if(!targets_.length&&S.sel){const r=S.routines.find(x=>x.id===S.sel);if(r)targets_=[r]}
+ if(!targets_.length){const auto=S.routines.filter(r=>r.auto);targets_=auto.length?auto:RT()}
+ if(!targets_.length)throw{code:'local',message:'Aún no tienes rutinas. Créalas primero en Entreno → Generar plan.'};
+ const changes=[];let summary='';
+ const cur=r=>({name:r.name,exercises:r.exercises.map(e=>({name:e.name,sets:e.sets,reps:e.reps,rest:e.rest||''}))});
+ if(!(S.ai&&S.ai.local)){
+  const v=await S.ai.json(`${SYSX()}\n\n${profileBrief()} ${goalScheme()}\nSus rutinas (JSON): ${JSON.stringify(RT().map(cur))}\n\nEl usuario pide: "${req}"\n\nDevuelve SOLO JSON: {"summary":"qué has cambiado, 1-2 frases","routines":[{"name":"nombre EXACTO de la rutina que cambias (o uno nuevo si añades un día)","exercises":[{"name":"ejercicio","sets":3,"reps":"8-12","rest":"90 s","tip":"consejo corto"}]}]}. Incluye SOLO las rutinas que cambian, cada una con su lista COMPLETA de ejercicios tras el cambio. Cambia solo lo que pide; respeta su material y sus lesiones.`,{modelTier:'default'});
+  summary=v&&v.summary?String(v.summary).slice(0,300):'';
+  (v&&Array.isArray(v.routines)?v.routines:[]).forEach(x=>{const nr=normRoutine(x);if(nr.exercises.length<2)return;const old=S.routines.find(r=>normTxt(r.name)===normTxt(nr.name));nr.exercises.forEach(e=>{if(!e.tip)e.tip=tipFor(e.name)});changes.push({old:old||null,nu:nr})});
+ }else{
+  const catAll=[...new Set([...exCatalog(),...targets_.flatMap(r=>r.exercises.map(e=>e.name))])];
+  const sch={type:'object',properties:{changed:{type:'boolean'},summary:{type:'string'},exercises:{type:'array',minItems:2,maxItems:8,items:{type:'object',properties:{name:{type:'string',enum:catAll},sets:{type:'integer',minimum:1,maximum:6},reps:{type:'string',enum:[...new Set([...REPS,...targets_.flatMap(r=>r.exercises.map(e=>String(e.reps)))])]},rest:{type:'string',enum:RESTS}},required:['name','sets','reps','rest']}}},required:['changed','summary','exercises']};
+  for(const r of targets_.slice(0,6)){
+   const v=await S.ai.json(`${SYS_LOCAL}\n\n${profileBrief()}\nRutina "${r.name}":\n${r.exercises.map(e=>`- ${e.name}: ${e.sets}x${e.reps}, descanso ${e.rest||'90 s'}`).join('\n')}\n\nEl usuario pide: "${req}"\n\nSi la petición afecta a esta rutina, devuelve su lista COMPLETA de ejercicios tras el cambio (cambia solo lo que pide; si quitas un ejercicio pon otro similar de la lista que no agrave sus lesiones) y "changed": true. Si no le afecta, devuelve la lista igual y "changed": false. "summary": una frase con el cambio. Responde en JSON.`,{schema:sch});
+   if(v&&v.changed&&Array.isArray(v.exercises)){const seen=new Set();const ex=v.exercises.filter(e=>e&&e.name&&!seen.has(e.name)&&seen.add(e.name)).map(e=>({name:e.name,sets:e.sets,reps:e.reps,rest:e.rest,tip:tipFor(e.name)||(r.exercises.find(o=>o.name===e.name)||{}).tip||''}));
+    if(ex.length>=2){changes.push({old:r,nu:normRoutine({name:r.name,notes:r.notes,exercises:ex})});if(v.summary)summary+=(summary?' ':'')+String(v.summary).slice(0,200)}}
+  }
+ }
+ if(!changes.length)throw{code:'local',message:'La IA no ha encontrado nada que cambiar. Prueba a decir qué rutina y qué ejercicio quieres cambiar.'};
+ return{kind:'routine',req,summary,changes};
+}
+function dietDiff(oldMeals,newMeals){
+ const lines=[];const nm=new Map(newMeals.map(m=>[normTxt(m.meal),m]));
+ const names=[...new Set([...oldMeals.map(m=>m.meal),...newMeals.map(m=>m.meal)])];
+ for(const meal of names){const o=(oldMeals.find(m=>m.meal===meal)||{items:[]}).items,n=(nm.get(normTxt(meal))||{items:[]}).items;
+  const on=new Set(o.map(i=>normTxt(i.name))),nn=new Set(n.map(i=>normTxt(i.name)));
+  const rem=o.filter(i=>!nn.has(normTxt(i.name))),add=n.filter(i=>!on.has(normTxt(i.name)));
+  const chg=n.filter(i=>{const x=o.find(y=>normTxt(y.name)===normTxt(i.name));return x&&Math.abs(x.g-i.g)>=15});
+  if(rem.length||add.length||chg.length)lines.push({meal,rem,add,chg,o})}
+ return lines;
+}
+function pendingMd(pe){
+ if(pe.kind==='diet'){const pl=PLAN(),d=dietDiff(pl.meals,pe.meals),a=tot(pl.meals.flatMap(m=>m.items)),b=tot(pe.meals.flatMap(m=>m.items));
+  let s=(pe.summary?pe.summary+'\n\n':'')+(d.length?d.map(x=>`- **${x.meal}:** `+[x.rem.length&&'quito '+x.rem.map(i=>i.name).join(', '),x.add.length&&'añado '+x.add.map(i=>`${i.name} (${i.g} g)`).join(', '),x.chg.length&&'ajusto '+x.chg.map(i=>`${i.name} a ${i.g} g`).join(', ')].filter(Boolean).join('; ')).join('\n'):'- Solo ajusto cantidades.');
+  s+=`\n\nTotal del día: ${nf(a.kcal)} → **${nf(b.kcal)} kcal** · proteína ${nf(a.p)} → **${nf(b.p)} g**.`;
+  if(pe.addDislike&&pe.addDislike.length)s+=`\n\nTambién añadiré a tus alimentos que no quieres: ${pe.addDislike.join(', ')}.`;
+  return s}
+ let s=pe.summary?pe.summary+'\n\n':'';
+ s+=pe.changes.map(c=>{if(!c.old)return `- **${c.nu.name}** (día nuevo): ${c.nu.exercises.map(e=>e.name).join(', ')}`;
+  const on=c.old.exercises.map(e=>e.name),nn=c.nu.exercises.map(e=>e.name);
+  const rem=on.filter(x=>!nn.includes(x)),add=c.nu.exercises.filter(e=>!on.includes(e.name));
+  const chg=c.nu.exercises.filter(e=>{const o=c.old.exercises.find(x=>x.name===e.name);return o&&(String(o.sets)!==String(e.sets)||String(o.reps)!==String(e.reps))});
+  return `- **${c.nu.name}:** `+([rem.length&&'quito '+rem.join(', '),add.length&&'añado '+add.map(e=>`${e.name} ${e.sets}×${e.reps}`).join(', '),chg.length&&'ajusto '+chg.map(e=>`${e.name} a ${e.sets}×${e.reps}`).join(', ')].filter(Boolean).join('; ')||'reordeno los ejercicios')}).join('\n');
+ return s;
+}
+async function applyPending(){
+ const pe=S.pending;if(!pe)return;
+ if(pe.kind==='diet'){
+  await savePlan({notes:(pe.notes?String(pe.notes).replace(/\s*Modificado:.*$/,''):'')+(pe.summary?' Modificado: '+pe.summary:''),meals:pe.meals});
+  if(pe.addDislike&&pe.addDislike.length){const p={...P(),kind:'profile',id:'profile'};p.dislike=[p.dislike,pe.addDislike.join(', ')].filter(Boolean).join(', ');await put(p)}
+ }else{
+  for(const c of pe.changes){if(c.old)await put({...c.old,exercises:c.nu.exercises,notes:c.old.notes||c.nu.notes},'r');else await put({...c.nu,created:Date.now()},'r')}
+ }
+ S.pending=null;
+ const m=S.chat.find(x=>x.pendingId===pe.id);if(m){m.content+='\n\n**Cambios aplicados.**';m.pendingId=null;ls.set(CH(),S.chat.slice(-40))}
+ toast('Cambios aplicados');render();
+}
+function discardPending(){const pe=S.pending;S.pending=null;const m=S.chat.find(x=>pe&&x.pendingId===pe.id);if(m){m.content+='\n\n*Cambios descartados.*';m.pendingId=null;ls.set(CH(),S.chat.slice(-40))}render()}
+async function runEdit(kind,req,where){
+ if(S.editBusy||!S.ai)return;
+ S.editBusy=where||'inline';S.pending=null;render();
+ try{const pe=kind==='diet'?await editDiet(req):await editRoutines(req);pe.id=uid();S.pending=pe;S.editBusy=null;render();return pe}
+ catch(e){S.editBusy=null;render();throw e}
+}
+const vPending=kind=>{const pe=S.pending;if(!pe||(kind&&pe.kind!==kind))return '';return `<div class="card pend"><header><div><h2>Cambios propuestos</h2><p>Petición: «${esc(pe.req)}»</p></div></header><div class="adv">${md(pendingMd(pe))}</div><div class="row" style="margin-top:12px"><button class="pri" data-act="edit-apply">Aplicar cambios</button><button class="ghost" data-act="edit-discard">Descartar</button></div></div>`};
+const vEditBox=(kind,ph)=>S.ai?`<div class="editbox"><input id="${kind}-edit" placeholder="${ph}" aria-label="Pedir un cambio a la IA"><button class="sm pri" data-act="${kind}-edit" ${S.editBusy?'disabled':''}>${S.editBusy==='inline'?'<span class="dots">Pensando</span>':'Pedir cambio'}</button></div>`:'';
+
 async function send(text){
  text=String(text||'').trim();if(!text||S.busy||!S.ai)return;
  if(S.view!=='coach'){S.view='coach';try{location.hash='coach'}catch(e){}}
+ const intent=editIntent(text);
+ if(intent){
+  S.chat.push({role:'user',content:text});const am={role:'assistant',content:''};S.chat.push(am);S.busy=true;render();
+  try{const pe=await runEdit(intent,text,'chat');am.content=(intent==='diet'?'Propongo estos cambios en tu dieta:':'Propongo estos cambios en tus rutinas:')+'\n\n'+pendingMd(pe);am.pendingId=pe.id}
+  catch(e){am.content=aiErr(e)}
+  S.busy=false;ls.set(CH(),S.chat.slice(-40));render('keep');return;
+ }
  S.chat.push({role:'user',content:text});S.chat.push({role:'assistant',content:''});S.busy=true;render();
  let msgs=S.chat.slice(0,-1).slice(-12);while(msgs.length&&msgs[0].role!=='user')msgs.shift();
  const sys=(S.ai.server||S.ai.local)?SYSX()+' IMPORTANTE: en esta versión no tienes herramientas, así que no digas que has guardado nada. Si el usuario quiere guardar una rutina o un plan de dieta, dale el contenido y dile que use "Generar plan" en Entreno o "Plan de dieta" en Dieta para guardarlo con un clic.':SYS;
@@ -1075,15 +1196,15 @@ function dietRules(req){
  return{ok,dl:DL,tags:[veg&&(vegan?'vegano':'vegetariano'),nolac&&'sin lactosa',nogl&&'sin gluten',nofish&&!veg&&'sin pescado'].filter(Boolean)};
 }
 const foodItem=(name,g)=>{const v=FOODS[name],k=g/100;return{name:name.replace(/\s*\(.*\)$/,''),g,kcal:Math.round(v[0]*k),p:r1(v[1]*k),c:r1(v[2]*k),f:r1(v[3]*k)}};
-function balanceDiet(meals,t){
+function balanceDiet(meals,t,only,soft){
  // Ajusta los gramos de cada grupo (proteína, hidratos, grasa) usando la densidad de cada alimento
  const all=()=>meals.flatMap(m=>m.items),S_=()=>tot(all());
  const kind=i=>{const k=i.kcal||1;return i.p*4/k>=.4?'p':i.f*9/k>=.6?'f':i.c*4/k>=.5?'c':'x'};
  const scale=(i,f,min,max)=>{if(!i.g)return;const d={kcal:i.kcal/i.g,p:i.p/i.g,c:i.c/i.g,f:i.f/i.g};let g=Math.min(max,Math.max(min,Math.round(i.g*f/5)*5));if(/huevo/i.test(i.name)&&!/claras/i.test(i.name))g=Math.max(60,Math.round(g/60)*60);i.g=g;i.kcal=Math.round(d.kcal*g);i.p=r1(d.p*g);i.c=r1(d.c*g);i.f=r1(d.f*g)};
  for(let it=0;it<3;it++){
   for(const [key,tg,lo,hi] of [['p',t.p,.5,2.2],['f',t.f,.3,2.5],['c',t.c,.4,2.5]]){
-   const grp=all().filter(i=>kind(i)===key),cur=grp.reduce((a,i)=>a+i[key],0),rest=S_()[key]-cur;
-   if(cur>0){const f=Math.max(lo,Math.min(hi,(tg-rest)/cur));grp.forEach(i=>scale(i,f,key==='f'?3:15,key==='p'?320:key==='f'?60:400))}
+   const grp=all().filter(i=>kind(i)===key&&(!only||only.has(i))),cur=grp.reduce((a,i)=>a+i[key],0),rest=S_()[key]-cur;
+   if(cur>0){const f=Math.max(soft?.75:lo,Math.min(soft?1.3:hi,(tg-rest)/cur));grp.forEach(i=>scale(i,f,key==='f'?3:15,key==='p'?320:key==='f'?60:400))}
   }
  }
  meals.forEach(m=>m.items=m.items.filter(i=>i.g>=3));
@@ -1180,13 +1301,17 @@ const A={
  'go-weight':()=>{go('progreso');setTimeout(()=>$('#bwk')?.focus(),50)},
  'full-plan':async()=>{if(S.all.summary&&!await ask('¿Crear un plan nuevo? Sustituirá tu plan de dieta y las rutinas creadas automáticamente (no las que hiciste tú).','Crear plan nuevo'))return;fullPlan()},
  install:async()=>{if(!installEvt){go('perfil');return}installEvt.prompt();try{const r=await installEvt.userChoice;if(r.outcome==='accepted')toast('Instalando Mi gym…')}catch(e){}installEvt=null;render()},
+ 'edit-apply':()=>applyPending(),
+ 'edit-discard':()=>discardPending(),
+ 'diet-edit':async()=>{const v=($('#diet-edit').value||'').trim();if(!v){toast('Escribe qué quieres cambiar');return}try{await runEdit('diet',v)}catch(e){toast(aiErr(e))}},
+ 'rt-edit':async()=>{const v=($('#rt-edit').value||'').trim();if(!v){toast('Escribe qué quieres cambiar');return}const r=S.routines.find(x=>x.id===S.sel);try{await runEdit('routine',(r&&!normTxt(v).includes(normTxt(r.name))?'En la rutina «'+r.name+'»: ':'')+v)}catch(e){toast(aiErr(e))}},
  'full-expert':async()=>{const ai=S.ai;S.ai=null;S.fullErr='';try{await fullPlan()}finally{S.ai=ai;pickAi();render()}},
  'go-routines':()=>{S.sub.entreno='rutinas';go('entreno')},
  'go-plan':()=>{S.sub.dieta='plan';go('dieta')},
  'p-save-full':async()=>{await A['p-save']();fullPlan()},
  'go-gen':()=>{S.sub.entreno='generar';go('entreno')},
  tip:tipGen,
- chip:b=>send(b.textContent),
+ chip:b=>{const t=b.textContent;if(t.endsWith('…')){const c=$('#cin');c.value=t.replace(/…$/,'');c.focus();return}send(t)},
  stop:()=>abort&&abort.abort(),
  newchat:async()=>{if(await ask('¿Empezar una conversación nueva? Se borrará la actual.','Empezar')){S.chat=[];ls.set(CH(),[]);render()}},
  'open-r':b=>{S.view='entreno';S.sub.entreno='rutinas';try{location.hash='entreno'}catch(e){}S.sel=b.dataset.id;S.log=null;S.editing=null;render();window.scrollTo(0,0)},
@@ -1295,6 +1420,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('#modal').hidden)$('#mno').click();
  if(e.target.id==='cin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(e.target.value)}
  if(e.target.id==='lnew'&&e.key==='Enter'){e.preventDefault();A['l-addex']()}
+ if((e.target.id==='diet-edit'||e.target.id==='rt-edit')&&e.key==='Enter'){e.preventDefault();A[e.target.id]()}
  if(e.target.dataset&&e.target.dataset.ff&&e.key==='Enter'){e.preventDefault();A['f-add']()}
 });
 boot();
