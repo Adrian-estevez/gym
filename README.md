@@ -48,6 +48,9 @@ Por defecto, Supabase pide confirmar el email al registrarse. Puedes desactivarl
 
 ## Más funciones
 
+- **Bloques de entrenamiento**: la rutina del plan cambia cada 6 semanas (configurable de 4 a 12). Hay una cuenta atrás en Inicio y, al llegar la fecha, la app crea sola el siguiente bloque con variantes de ejercicios y otro rango de repeticiones. Se puede cambiar antes o desactivar el cambio automático.
+- **Mapa muscular**: cuerpo por delante y por detrás coloreado según las series semanales de cada músculo (registradas o según tu plan), con aviso de los músculos con poco volumen.
+- **Comer fuera**: dices dónde vas a comer o pegas la carta y te sugiere 3 opciones que encajan con los macros que te quedan hoy; con IA o con una tabla de opciones habituales.
 - **Récords personales**: al guardar un entreno, la app detecta si has superado tu mejor marca en algún ejercicio y lo avisa. En Progreso tienes la lista de récords.
 - **Rachas y logros**: días seguidos apuntando comida, semanas cumpliendo tus entrenos, días con tu proteína y 20 logros desbloqueables.
 - **Revisión semanal**: resumen de tu semana (entrenos, calorías, proteína, peso, récords) con valoración y ajustes para la siguiente, con IA o con reglas.
