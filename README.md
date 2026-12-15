@@ -57,7 +57,7 @@ Mi gym es una app web instalable (PWA): tiene manifest, iconos y un service work
 ## Cómo crea la IA tu rutina y tu dieta
 
 - **Rutina**: la IA lee tu perfil y decide el reparto semanal. Después diseña cada día por separado eligiendo ejercicios de un catálogo adaptado a tu material y al grupo muscular del día, del que se quitan los ejercicios que agravan las lesiones indicadas. Series, repeticiones y descansos según tu objetivo y nivel.
-- **Dieta**: la IA elige los alimentos de cada comida según tus preferencias y alergias, y la app ajusta los gramos para cuadrar tus calorías y macros.
+- **Dieta**: menú semanal, distinto cada día de lunes a domingo. La IA elige los alimentos de cada comida según tus preferencias y alergias, y la app ajusta los gramos para cuadrar tus calorías y macros. Puedes pedir cambios para un día concreto o para toda la semana.
 - Con la IA del dispositivo cada paso es una petición pequeña con respuesta acotada (JSON con esquema), para que funcione bien incluso con modelos pequeños. Si la IA falla, la app lo dice y puedes reintentar; el generador experto sin IA es un botón aparte.
 
 ## Generador experto (sin IA, funciona en cualquier móvil)

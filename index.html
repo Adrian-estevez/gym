@@ -156,6 +156,7 @@ code{font-size:14px;background:var(--soft);padding:1px 6px;border-radius:5px}
 .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .qa button{justify-content:start;display:flex;gap:10px;align-items:center;text-align:start;background:var(--soft);font-weight:600}
 .qa svg{width:20px;stroke:var(--acc);flex:none}
+.seg.days{display:flex;flex-wrap:wrap;margin-bottom:12px}.seg.days button{min-width:52px;padding:0 10px}
 .editbox{display:flex;gap:8px;margin:4px 0 12px}.editbox input{flex:1}.pend{border:1.5px solid var(--pro)}.pend .adv b{color:var(--pro)}
 .fullp{border:1.5px solid var(--acc);background:linear-gradient(180deg,var(--accs),var(--card) 140px)}
 .fullp p{margin:6px 0 0}.adv ul{margin:10px 0 0;padding-left:20px}.adv li{margin:4px 0}.adv b{color:var(--acc)}
@@ -592,8 +593,9 @@ function context(compact){
  const bw=BW().slice(-L.bw).map(b=>`${b.date} ${b.kg} kg${b.fat?' '+b.fat+'% grasa':''}`).join(', ');
  const rs=RT().slice(0,L.r).map(r=>`- ${r.name}: `+r.exercises.map(e=>`${e.name} ${e.sets}x${e.reps}`).join(', ')).join('\n')||'(ninguna)';
  const ws=W().slice(0,L.w).map(w=>`- ${w.date} · ${w.routine}${w.rpe?' · esfuerzo '+w.rpe+'/10':''}: `+w.exercises.map(e=>e.name+' '+e.sets.map(s=>s.kg+'kg×'+s.reps).join(', ')).join('; ')+(w.notes?' · Notas: '+w.notes:'')).join('\n')||'(sin entrenos)';
- const sm=S.all.summary;
- return `Hoy es ${TODAY()}.\n${sm?'Plan personalizado actual: '+(sm.plan||'')+' Rutinas: '+(sm.routines||[]).join(', ')+'.\n':''}${prof}\n${nut}\nComidas de hoy: ${today||'(nada apuntado)'}\nÚltimos 7 días de dieta: ${days.join(' | ')||'(sin datos)'}\nPeso corporal reciente: ${bw||'(sin registros)'}\nRutinas guardadas:\n${rs}\nÚltimos entrenos:\n${ws}`;
+ const sm=S.all.summary,plx=PLAN(),pdx=planDays(plx),tdx=pdx.length>1?pdx[todayIdx()]:pdx[0];
+ const menuHoy=tdx?'Menú planificado para hoy ('+tdx.day+'): '+tdx.meals.map(m=>m.meal+': '+m.items.map(i=>i.name).join(', ')).join(' | ')+'\n':'';
+ return `Hoy es ${TODAY()}.\n${sm?'Plan personalizado actual: '+(sm.plan||'')+' Rutinas: '+(sm.routines||[]).join(', ')+'.\n':''}${compact?'':menuHoy}${prof}\n${nut}\nComidas de hoy: ${today||'(nada apuntado)'}\nÚltimos 7 días de dieta: ${days.join(' | ')||'(sin datos)'}\nPeso corporal reciente: ${bw||'(sin registros)'}\nRutinas guardadas:\n${rs}\nÚltimos entrenos:\n${ws}`;
 }
 function normRoutine(i){return{id:uid(),created:Date.now(),name:String(i.name||'Rutina').slice(0,60),notes:i.notes?String(i.notes).slice(0,400):'',exercises:(i.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name).slice(0,60),sets:Math.max(1,Math.round(num(e.sets))||3),reps:String(e.reps??'10').slice(0,12),rest:e.rest?String(e.rest).slice(0,20):'',tip:e.tip?String(e.tip).slice(0,240):''}))}}
 const nItem=(i,meal)=>({id:uid(),meal:MEALS.includes(i.meal)?i.meal:(MEALS.includes(meal)?meal:'Snacks'),name:String(i.name||'Alimento').slice(0,60),g:Math.round(num(i.g)),kcal:Math.round(num(i.kcal)),p:r1(num(i.p)),c:r1(num(i.c)),f:r1(num(i.f))});
@@ -664,7 +666,7 @@ function vCoach(){
  return ph('Coach IA','Entrenador y nutricionista personal. Conoce tu perfil, tus entrenos y tu dieta.'+(S.ai&&S.ai.local?` · IA en tu dispositivo (${esc(LMODELS[S.local.pref].name)})`:''),S.chat.length&&!S.busy?'<button class="ghost" data-act="newchat">Nueva conversación</button>':'')+
  `<div class="chatw"><div class="chatbox">
   ${S.chat.length?'':`<div class="hello"><i>${ico('coach')}</i><div><b>¿En qué te ayudo hoy?</b><p>Puedo crear y guardar rutinas, apuntar comidas en tu diario, diseñarte un menú o analizar tu progreso.</p></div></div>`}
-  <div class="chat">${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1?' id="mlast"':''}>${m.role==='user'?esc(m.content):(m.content?md(m.content):'<span class="dots">'+(S.editBusy==='chat'?'Preparando los cambios':'Pensando')+'</span>')}${m.pendingId&&S.pending&&S.pending.id===m.pendingId?'<div class="row" style="margin-top:10px"><button class="pri sm" data-act="edit-apply">Aplicar cambios</button><button class="ghost sm" data-act="edit-discard">Descartar</button></div>':''}</div>`).join('')}</div>
+  <div class="chat">${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1?' id="mlast"':''}>${m.role==='user'?esc(m.content):(m.content?md(m.content):'<span class="dots">'+(S.editBusy==='chat'?(S.editStep||'Preparando los cambios'):'Pensando')+'</span>')}${m.pendingId&&S.pending&&S.pending.id===m.pendingId?'<div class="row" style="margin-top:10px"><button class="pri sm" data-act="edit-apply">Aplicar cambios</button><button class="ghost sm" data-act="edit-discard">Descartar</button></div>':''}</div>`).join('')}</div>
   ${S.chat.length?'':`<div class="chips">${CHIPS.map(c=>`<button data-act="chip">${esc(c)}</button>`).join('')}</div>`}
   <form id="cf"><textarea id="cin" placeholder="Escribe tu pregunta…" aria-label="Mensaje para el coach" rows="1"></textarea>${S.busy?'<button type="button" class="ghost" data-act="stop">Parar</button>':'<button class="pri">Enviar</button>'}</form>
  </div>
@@ -757,16 +759,21 @@ function vDiary(){
 }
 function vPlan(){
  const pl=PLAN(),t=targets();
- return `${`<div class="card gen"><h2>Generar plan de dieta</h2><p class="note">Ajustado a ${nf(t.kcal)} kcal · P ${t.p} g · H ${t.c} g · G ${t.f} g${P().diet?' · '+esc(P().diet):''}.</p>
+ return `${`<div class="card gen"><h2>Generar plan de dieta semanal</h2><p class="note" style="margin:2px 0 0">Un menú distinto para cada día, de lunes a domingo.</p><p class="note">Ajustado a ${nf(t.kcal)} kcal · P ${t.p} g · H ${t.c} g · G ${t.f} g${P().diet?' · '+esc(P().diet):''}.</p>
  <textarea id="preq" rows="2" placeholder="Preferencias para este plan: ej. comida de táper, sin lactosa, 4 comidas, presupuesto bajo">${esc(S.planReq)}</textarea>
- ${S.planErr&&!S.planBusy?`<p class="gmsg err">${esc(S.planErr)}</p>`:''}<div class="row">${S.ai?`<button class="pri" data-act="plan-gen" ${S.planBusy?'disabled':''}>${S.planBusy?`<span class="dots">${esc(S.planStep||'Preparando tu menú')}</span>`:S.planErr?'Reintentar con IA':'Generar con IA'}</button>`:''}<button class="${S.ai?'ghost" style="color:#fff;border-color:rgba(255,255,255,.3)':'pri'}" data-act="plan-x2">${S.ai?'Generador rápido (sin IA)':pl?'Generar otro plan':'Generar plan'}</button></div>
+ ${S.planErr&&!S.planBusy?`<p class="gmsg err">${esc(S.planErr)}</p>`:''}<div class="row">${S.ai?`<button class="pri" data-act="plan-gen" ${S.planBusy?'disabled':''}>${S.planBusy?`<span class="dots">${esc(S.planStep||'Preparando tu menú')}</span>`:S.planErr?'Reintentar con IA':'Generar con IA'}</button>`:''}<button class="${S.ai?'ghost" style="color:#fff;border-color:rgba(255,255,255,.3)':'pri'}" data-act="plan-x2">${S.ai?'Generador rápido (sin IA)':pl?'Generar otra semana':'Generar plan semanal'}</button></div>
  <p class="note">${S.ai?'El generador rápido cuadra tus macros con la base de alimentos al instante.':'Menú calculado al instante con tu base de alimentos, ajustado a tus calorías y macros. Funciona en cualquier dispositivo.'}</p></div>`}
  ${vPending('diet')}
- ${pl?`<div class="card"><header><div><h2>Tu plan actual</h2><p>${esc(pl.notes||'')}${pl.created?' · creado el '+esc(fd(ymd(new Date(pl.created)))):''}</p></div></header>
- ${(()=>{const all=pl.meals.flatMap(m=>m.items),q=tot(all);return `<div class="macro3"><div><b>${nf(q.kcal)}</b><span>kcal</span></div><div><b>${nf(q.p)} g</b><span>proteína</span></div><div><b>${nf(q.c)} / ${nf(q.f)} g</b><span>hidratos / grasa</span></div></div><br>`})()}
- ${vEditBox('diet','Pide un cambio: ej. cambia el atún de la comida por pollo')}
- ${pl.meals.map((m,i)=>{const q=tot(m.items);return `<div class="meal"><div>${esc(m.meal)}<span>${nf(q.kcal)} kcal · P ${nf(q.p)} g</span></div>${m.items.map(it=>`<div class="fi" style="grid-template-columns:minmax(0,1fr) auto"><div>${esc(it.name)}<small>${it.g?it.g+' g · ':''}P ${it.p} · H ${it.c} · G ${it.f}</small></div><b>${nf(it.kcal)} kcal</b></div>`).join('')}<button class="sm ghost" data-act="plan-add" data-i="${i}">Añadir al diario de hoy</button></div>`}).join('')}
- <br><button class="danger sm" data-act="plan-del">Borrar plan</button></div>`:`<div class="card empty">Aún no tienes un plan. Genera uno arriba.</div>`}`;
+ ${pl?(()=>{const days=planDays(pl),di=planDayIdx(pl),d=days[di],q=tot(d.meals.flatMap(m=>m.items));
+ const wk=days.length>1?days.map(x=>tot(x.meals.flatMap(m=>m.items)).kcal):[];
+ return `<div class="card"><header><div><h2>Tu plan de dieta${days.length>1?' semanal':''}</h2><p>${esc(pl.notes||'')}${pl.created?' · creado el '+esc(fd(ymd(new Date(pl.created)))):''}</p></div></header>
+ ${days.length>1?`<div class="seg days">${days.map((x,i)=>`<button data-act="pday" data-i="${i}" aria-pressed="${i===di}">${esc(x.day.slice(0,3))}${i===todayIdx()?' ·':''}</button>`).join('')}</div>`:''}
+ <h3 style="font-size:20px;margin-bottom:4px">${esc(d.day)}${days.length>1&&di===todayIdx()?' (hoy)':''}</h3>
+ <div class="macro3"><div><b>${nf(q.kcal)}</b><span>kcal</span></div><div><b>${nf(q.p)} g</b><span>proteína</span></div><div><b>${nf(q.c)} / ${nf(q.f)} g</b><span>hidratos / grasa</span></div></div><br>
+ ${vEditBox('diet',days.length>1?`Pide un cambio para el ${d.day.toLowerCase()} (o di "toda la semana")`:'Pide un cambio: ej. cambia el atún de la comida por pollo')}
+ ${d.meals.map((m,i)=>{const q=tot(m.items);return `<div class="meal"><div>${esc(m.meal)}<span>${nf(q.kcal)} kcal · P ${nf(q.p)} g</span></div>${m.items.map(it=>`<div class="fi" style="grid-template-columns:minmax(0,1fr) auto"><div>${esc(it.name)}<small>${it.g?it.g+' g · ':''}P ${it.p} · H ${it.c} · G ${it.f}</small></div><b>${nf(it.kcal)} kcal</b></div>`).join('')}<button class="sm ghost" data-act="plan-add" data-i="${i}">Añadir al diario de hoy</button></div>`}).join('')}
+ <div class="row" style="margin-top:12px"><button class="sm" data-act="plan-add-all">Añadir el menú del ${esc(d.day.toLowerCase())} a mi diario de hoy</button><button class="danger sm" data-act="plan-del">Borrar plan</button></div>
+ ${wk.length?`<p class="note">Media semanal: ${nf(wk.reduce((a,b)=>a+b,0)/wk.length)} kcal al día.</p>`:''}</div>`})():`<div class="card empty">Aún no tienes un plan. Genera uno arriba.</div>`}`;
 }
 function vTargets(){
  const t=targets(),p=P(),o=p.override||{};
@@ -962,7 +969,16 @@ const tools=[
   inputSchema:{type:'object',properties:{notes:{type:'string'},meals:{type:'array',items:{type:'object',properties:{meal:{type:'string'},items:{type:'array',items:itemSchema}},required:['meal','items']}}},required:['meals']},
   execute:async i=>{await savePlan(i);toast('Plan de dieta guardado');return{ok:true}}}
 ];
-async function savePlan(i){const meals=(i.meals||[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x,'Snacks'))})).filter(m=>m.items.length);if(!meals.length)throw new Error('Plan vacío');await put({kind:'plan',id:'plan',created:Date.now(),notes:String(i.notes||'').slice(0,400),meals})}
+const WDAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const todayIdx=()=>(new Date().getDay()+6)%7;
+const normMeals=ms=>(ms||[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x,'Snacks'))})).filter(m=>m.items.length);
+function planDays(pl){if(!pl)return[];if(Array.isArray(pl.days)&&pl.days.length)return pl.days;return pl.meals?[{day:'Todos los días',meals:pl.meals}]:[]}
+function planDayIdx(pl){const n=planDays(pl).length;if(n<=1)return 0;const i=S.planDay==null?todayIdx():S.planDay;return Math.min(n-1,Math.max(0,i))}
+async function savePlan(i){
+ let days=Array.isArray(i.days)&&i.days.length?i.days.map((d,k)=>({day:String(d.day||WDAYS[k]||('Día '+(k+1))).slice(0,20),meals:normMeals(d.meals)})).filter(d=>d.meals.length):[{day:'Todos los días',meals:normMeals(i.meals)}].filter(d=>d.meals.length);
+ if(!days.length)throw new Error('Plan vacío');
+ await put({kind:'plan',id:'plan',created:Date.now(),notes:String(i.notes||'').slice(0,400),days});
+}
 /* ---------- Cambios con IA (dieta y rutinas) ---------- */
 const DIET_W=/\b(dieta|menu|comida|comidas|desayuno|almuerzo|merienda|cena|snack|plato|alimento|alimentos|calorias|proteina|hidratos|grasa|gramos)\b/;
 const ROUT_W=/\b(rutina|rutinas|entreno|entrenamiento|ejercicio|ejercicios|dia de|series|repeticiones|reps|descanso|torso|pierna|empuje|tiron|full body|brazo|brazos|pecho|espalda|hombro|gluteo)\b/;
@@ -970,7 +986,7 @@ const EDIT_W=/\b(cambi\w*|quit\w*|sustitu\w*|reemplaz\w*|pon\w*|añad\w*|anad\w*
 function editIntent(text){
  const t=normTxt(text);if(!EDIT_W.test(t))return null;
  const pl=PLAN(),rs=S.routines;
- const foodHit=pl&&pl.meals.some(m=>m.items.some(i=>{const w=normTxt(i.name).split(' ')[0];return w.length>3&&t.includes(w)}));
+ const foodHit=pl&&planDays(pl).some(d=>d.meals.some(m=>m.items.some(i=>{const w=normTxt(i.name).split(' ')[0];return w.length>3&&t.includes(w)})));
  const exHit=rs.some(r=>normTxt(r.name).length>2&&t.includes(normTxt(r.name))||r.exercises.some(e=>{const w=normTxt(e.name).split(' ').slice(0,2).join(' ');return w.length>4&&t.includes(w)}));
  const d=(DIET_W.test(t)||foodHit)&&pl,r=(ROUT_W.test(t)||exHit)&&rs.length;
  if(d&&r)return foodHit&&!exHit?'diet':exHit&&!foodHit?'routine':DIET_W.test(t)?'diet':'routine';
@@ -978,19 +994,41 @@ function editIntent(text){
 }
 const planCompact=pl=>pl.meals.map(m=>({meal:m.meal,items:m.items.map(i=>({name:i.name,g:i.g,kcal:i.kcal,p:i.p,c:i.c,f:i.f}))}));
 const foodKey=n=>Object.keys(FOODS).find(k=>normTxt(k).startsWith(normTxt(n)))||null;
+const WD_N=['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
+function reqDays(req,n){const t=normTxt(req);if(/toda la semana|todos los dias|cada dia|todos los menus|todas las comidas de la semana/.test(t))return 'all';
+ const out=WD_N.map((d,i)=>t.includes(d)?i:-1).filter(i=>i>=0&&i<n);if(/\bhoy\b/.test(t))out.push(todayIdx());if(/\bmañana\b|\bmanana\b/.test(t))out.push((todayIdx()+1)%7);return out.length?[...new Set(out)].filter(i=>i<n):null}
 async function editDiet(req){
- const pl=PLAN();if(!pl)throw{code:'local',message:'Aún no tienes un plan de dieta. Créalo primero en Dieta → Plan de dieta.'};
+ const pl0=PLAN();if(!pl0)throw{code:'local',message:'Aún no tienes un plan de dieta. Créalo primero en Dieta → Plan de dieta.'};
+ const days=planDays(pl0),n=days.length;
+ let sel=reqDays(req,n);if(sel==='all')sel=days.map((_,i)=>i);else if(!sel)sel=[S.view==='dieta'?planDayIdx(pl0):(n>1?todayIdx():0)];
+ sel=sel.filter(i=>i<n);if(!sel.length)sel=[0];
+ const R=dietRules(req),t=targets(),newDays=days.map(d=>({day:d.day,meals:d.meals.map(m=>({meal:m.meal,items:m.items.map(i=>({...i}))}))}));
+ // Si solo pide quitar alimentos para varios días, se hace sin IA (rápido y exacto)
+ const onlyRemove=sel.length>1&&R.dl.length&&!/\b(pon|añad|anad|cambi\w* por|en vez de|en lugar de|sustitu\w* por|mas|menos)\b/.test(normTxt(req));
+ let summary='';
+ for(let k=0;k<sel.length;k++){const i=sel[k];
+  if(onlyRemove){const ms=newDays[i].meals;const before=ms.map(m=>m.items.map(x=>x.name).join('|'));enforceDiet(ms,R);
+   const only=new Set(ms.filter((m,j)=>m.items.map(x=>x.name).join('|')!==before[j]).flatMap(m=>m.items));
+   if(only.size){const q=tot(ms.flatMap(m=>m.items));if(Math.abs(q.kcal-t.kcal)>t.kcal*.12||q.p<t.p*.88)balanceDiet(ms,t,only,true)}continue}
+  if(S.editBusy){S.editStep=sel.length>1?`Cambiando el ${days[i].day.toLowerCase()} (${k+1} de ${sel.length})`:'';render(true)}
+  const r=await editDietDay(req,{meals:days[i].meals,notes:pl0.notes},days[i].day);newDays[i].meals=r.meals;if(r.summary&&!summary)summary=r.summary;
+ }
+ if(onlyRemove)summary=`Quito ${R.dl.join(', ')} de ${sel.length===n?'toda la semana':'esos días'} y lo sustituyo por alimentos equivalentes.`;
+ const newDl=dislikes(req).filter(x=>!dislikes('').includes(x));
+ return{kind:'diet',req,summary,days:newDays,sel,addDislike:newDl,notes:pl0.notes};
+}
+async function editDietDay(req,pl,dayName){
  const t=targets(),R=dietRules(req),dl=R.dl;
  let meals,summary='';
  if(!(S.ai&&S.ai.local)){
-  const v=await S.ai.json(`${SYSX()}\n\n${profileBrief()} Objetivos diarios: ${t.kcal} kcal, ${t.p} g proteína, ${t.c} g hidratos, ${t.f} g grasa. ${dl.length?'PROHIBIDO usar: '+dl.join(', ')+'.':''}\nSu plan de dieta actual (JSON): ${JSON.stringify(planCompact(pl))}\n\nEl usuario pide: "${req}"\n\nDevuelve SOLO JSON con el plan COMPLETO tras el cambio: {"summary":"qué has cambiado, 1-2 frases","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Cambia solo lo que pide y deja el resto igual. Si quita algo, sustitúyelo por un alimento equivalente en macros. Valores nutricionales realistas.`,{modelTier:'default'});
+  const v=await S.ai.json(`${SYSX()}\n\n${profileBrief()} Objetivos diarios: ${t.kcal} kcal, ${t.p} g proteína, ${t.c} g hidratos, ${t.f} g grasa. ${dl.length?'PROHIBIDO usar: '+dl.join(', ')+'.':''}\nSu menú del ${dayName||'día'} (JSON): ${JSON.stringify(planCompact(pl))}\n\nEl usuario pide: "${req}"\n\nDevuelve SOLO JSON con el plan COMPLETO tras el cambio: {"summary":"qué has cambiado, 1-2 frases","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}. Cambia solo lo que pide y deja el resto igual. Si quita algo, sustitúyelo por un alimento equivalente en macros. Valores nutricionales realistas.`,{modelTier:'default'});
   meals=(v&&Array.isArray(v.meals)?v.meals:[]).map(m=>({meal:String(m.meal||'Comida').slice(0,30),items:(m.items||[]).map(x=>nItem(x)).filter(i=>i.g>0&&i.kcal>0)})).filter(m=>m.items.length);
   summary=v&&v.summary?String(v.summary).slice(0,300):'';
  }else{
   const foods=Object.keys(FOODS).filter(R.ok);
   const cur=pl.meals.map(m=>`${m.meal}: `+m.items.map(i=>`${i.name} ${i.g} g`).join(', ')).join('\n');
   const sch={type:'object',properties:{summary:{type:'string'},meals:{type:'array',minItems:pl.meals.length,maxItems:pl.meals.length,items:{type:'object',properties:{meal:{type:'string',enum:pl.meals.map(m=>m.meal)},items:{type:'array',minItems:1,maxItems:6,items:{type:'object',properties:{food:{type:'string',enum:foods},g:{type:'integer',minimum:5,maximum:400}},required:['food','g']}}},required:['meal','items']}}},required:['summary','meals']};
-  const v=await S.ai.json(`${SYS_LOCAL}\n\nSu menú actual:\n${cur}\n\nEl usuario pide: "${req}"\n\nDevuelve el menú COMPLETO tras el cambio, con todas las comidas. Cambia solo lo que pide y deja el resto igual; si quitas un alimento, pon otro parecido de la lista. En "summary" explica el cambio en una frase. Responde en JSON.`,{schema:sch});
+  const v=await S.ai.json(`${SYS_LOCAL}\n\nSu menú del ${dayName||'día'}:\n${cur}\n\nEl usuario pide: "${req}"\n\nDevuelve el menú COMPLETO tras el cambio, con todas las comidas. Cambia solo lo que pide y deja el resto igual; si quitas un alimento, pon otro parecido de la lista. En "summary" explica el cambio en una frase. Responde en JSON.`,{schema:sch});
   meals=(v&&v.meals||[]).map(m=>({meal:m.meal,items:(m.items||[]).filter(x=>FOODS[x.food]).map(x=>foodItem(x.food,Math.max(5,Math.min(400,parseInt(x.g)||50))))})).filter(m=>m.items.length);
   summary=v&&v.summary?String(v.summary).slice(0,300):'';
  }
@@ -1001,8 +1039,7 @@ async function editDiet(req){
  const only=new Set(meals.filter(m=>changed.has(normTxt(m.meal))).flatMap(m=>m.items));
  const q=tot(meals.flatMap(m=>m.items));
  if(Math.abs(q.kcal-t.kcal)>t.kcal*.12||q.p<t.p*.88||q.p>t.p*1.2)balanceDiet(meals,t,only.size?only:null,true);
- const newDl=dislikes(req).filter(x=>!dislikes('').includes(x));
- return{kind:'diet',req,summary,meals,addDislike:newDl,notes:pl.notes};
+ return{summary,meals};
 }
 async function editRoutines(req){
  const t=normTxt(req);let targets_=S.routines.filter(r=>t.includes(normTxt(r.name))||r.exercises.some(e=>{const w=normTxt(e.name).split(' ').slice(0,2).join(' ');return w.length>4&&t.includes(w)}));
@@ -1038,9 +1075,12 @@ function dietDiff(oldMeals,newMeals){
  return lines;
 }
 function pendingMd(pe){
- if(pe.kind==='diet'){const pl=PLAN(),d=dietDiff(pl.meals,pe.meals),a=tot(pl.meals.flatMap(m=>m.items)),b=tot(pe.meals.flatMap(m=>m.items));
-  let s=(pe.summary?pe.summary+'\n\n':'')+(d.length?d.map(x=>`- **${x.meal}:** `+[x.rem.length&&'quito '+x.rem.map(i=>i.name).join(', '),x.add.length&&'añado '+x.add.map(i=>`${i.name} (${i.g} g)`).join(', '),x.chg.length&&'ajusto '+x.chg.map(i=>`${i.name} a ${i.g} g`).join(', ')].filter(Boolean).join('; ')).join('\n'):'- Solo ajusto cantidades.');
-  s+=`\n\nTotal del día: ${nf(a.kcal)} → **${nf(b.kcal)} kcal** · proteína ${nf(a.p)} → **${nf(b.p)} g**.`;
+ if(pe.kind==='diet'){const old=planDays(PLAN());let s=pe.summary?pe.summary+'\n\n':'';let any=false;
+  pe.days.forEach((nd,i)=>{const od=old[i];if(!od)return;const d=dietDiff(od.meals,nd.meals);if(!d.length)return;any=true;const a=tot(od.meals.flatMap(m=>m.items)),b=tot(nd.meals.flatMap(m=>m.items));
+   if(old.length>1)s+=`**${nd.day}** (${nf(a.kcal)} → ${nf(b.kcal)} kcal · proteína ${nf(a.p)} → ${nf(b.p)} g)\n`;
+   s+=d.map(x=>`- **${x.meal}:** `+[x.rem.length&&'quito '+x.rem.map(i=>i.name).join(', '),x.add.length&&'añado '+x.add.map(i=>`${i.name} (${i.g} g)`).join(', '),x.chg.length&&'ajusto '+x.chg.map(i=>`${i.name} a ${i.g} g`).join(', ')].filter(Boolean).join('; ')).join('\n')+'\n\n';
+   if(old.length<=1)s+=`Total del día: ${nf(a.kcal)} → **${nf(b.kcal)} kcal** · proteína ${nf(a.p)} → **${nf(b.p)} g**.`});
+  if(!any)s+='- No hay cambios en el menú.';
   if(pe.addDislike&&pe.addDislike.length)s+=`\n\nTambién añadiré a tus alimentos que no quieres: ${pe.addDislike.join(', ')}.`;
   return s}
  let s=pe.summary?pe.summary+'\n\n':'';
@@ -1054,7 +1094,7 @@ function pendingMd(pe){
 async function applyPending(){
  const pe=S.pending;if(!pe)return;
  if(pe.kind==='diet'){
-  await savePlan({notes:(pe.notes?String(pe.notes).replace(/\s*Modificado:.*$/,''):'')+(pe.summary?' Modificado: '+pe.summary:''),meals:pe.meals});
+  await savePlan({notes:(pe.notes?String(pe.notes).replace(/\s*Modificado:.*$/,''):'')+(pe.summary?' Modificado: '+pe.summary.slice(0,140):''),days:pe.days});
   if(pe.addDislike&&pe.addDislike.length){const p={...P(),kind:'profile',id:'profile'};p.dislike=[p.dislike,pe.addDislike.join(', ')].filter(Boolean).join(', ');await put(p)}
  }else{
   for(const c of pe.changes){if(c.old)await put({...c.old,exercises:c.nu.exercises,notes:c.old.notes||c.nu.notes},'r');else await put({...c.nu,created:Date.now()},'r')}
@@ -1110,9 +1150,9 @@ async function foodAi(){
 }
 async function planGen(mode){
  const req=($('#preq')?.value||'').trim();S.planReq=req;if(S.planBusy)return;
- if(mode==='expert'||!S.ai){await savePlan(expertDiet(req));render();toast('Menú creado con el generador experto');return}
+ if(mode==='expert'||!S.ai){await savePlan(expertWeek(req));S.planDay=todayIdx();render();toast('Menú semanal creado con el generador experto');return}
  S.planBusy=true;S.planErr='';S.planStep='Leyendo tus objetivos';render();
- try{const pl=await aiDiet(req,st=>{S.planStep=st;render(true)});await savePlan(pl);toast('Menú creado por la IA y ajustado a tus macros')}
+ try{const pl=await aiDietWeek(req,st=>{S.planStep=st;render(true)});await savePlan(pl);S.planDay=todayIdx();toast('Menú semanal creado por la IA')}
  catch(e){if(!(e&&e.name==='AbortError'))S.planErr=aiErr(e)}
  S.planBusy=false;S.planStep='';render();
 }
@@ -1182,7 +1222,7 @@ function dislikes(req){
  const re=/(?:no me gustan?|odio|no como|no quiero|nada de|sin|alergi(?:a|co|ca) (?:a|al)|intolerante (?:a|al)|evito|evitar)\s+([^.;:!?\n]+)/g;let m;
  while((m=re.exec(txt)))m[1].split(/,|\sy\s|\sni\s|\so\s/).forEach(x=>terms.push(x.trim()));
  const out=new Set();
- const clean=t=>{let x=t.trim(),prev;do{prev=x;x=x.replace(/^(no me gustan?|odio|no como|no quiero|nada de|sin|evito|evitar|tampoco|ni|y|el|la|los|las|un|una|unos|unas|de|del|al)\s+/,'').trim()}while(x!==prev);return x.replace(/\s+(tampoco|nada|nunca)$/,'').trim()};
+ const clean=t=>{let x=t.trim(),prev;do{prev=x;x=x.replace(/^(no me gustan?|odio|no como|no quiero|nada de|sin|evito|evitar|tampoco|ni|y|el|la|los|las|un|una|unos|unas|de|del|al)\s+/,'').trim()}while(x!==prev);x=x.split(/\s+(?:en|para|por|durante|hasta|nunca|jamas|toda|todos|cada|esta|este|ningun|ninguna)\s+/)[0];x=x.replace(/\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|por favor|porfa|gracias)$/,'');return x.replace(/\s+(tampoco|nada|nunca)$/,'').trim()};
  terms.map(clean).filter(t=>t.length>=3&&!/^(lactosa|gluten|azucar)$/.test(t)).forEach(t=>{if(FGROUPS[t])FGROUPS[t].forEach(x=>out.add(x));else out.add(t.length>4?t.replace(/(es|s)$/,''):t)});
  return[...out];
 }
@@ -1201,7 +1241,7 @@ function balanceDiet(meals,t,only,soft){
  const all=()=>meals.flatMap(m=>m.items),S_=()=>tot(all());
  const kind=i=>{const k=i.kcal||1;return i.p*4/k>=.4?'p':i.f*9/k>=.6?'f':i.c*4/k>=.5?'c':'x'};
  const scale=(i,f,min,max)=>{if(!i.g)return;const d={kcal:i.kcal/i.g,p:i.p/i.g,c:i.c/i.g,f:i.f/i.g};let g=Math.min(max,Math.max(min,Math.round(i.g*f/5)*5));if(/huevo/i.test(i.name)&&!/claras/i.test(i.name))g=Math.max(60,Math.round(g/60)*60);i.g=g;i.kcal=Math.round(d.kcal*g);i.p=r1(d.p*g);i.c=r1(d.c*g);i.f=r1(d.f*g)};
- for(let it=0;it<3;it++){
+ for(let it=0;it<(soft?1:3);it++){
   for(const [key,tg,lo,hi] of [['p',t.p,.5,2.2],['f',t.f,.3,2.5],['c',t.c,.4,2.5]]){
    const grp=all().filter(i=>kind(i)===key&&(!only||only.has(i))),cur=grp.reduce((a,i)=>a+i[key],0),rest=S_()[key]-cur;
    if(cur>0){const f=Math.max(soft?.75:lo,Math.min(soft?1.3:hi,(tg-rest)/cur));grp.forEach(i=>scale(i,f,key==='f'?3:15,key==='p'?320:key==='f'?60:400))}
@@ -1214,14 +1254,49 @@ function enforceDiet(meals,R){
  // Quita lo que el usuario no quiere y, si una comida se queda sin proteína, añade una permitida
  const subs=['Pechuga de pollo','Pechuga de pavo','Huevo (1 ud ≈ 60 g)','Tofu','Yogur griego 0%','Queso fresco batido 0%','Lentejas cocidas','Garbanzos cocidos','Merluza','Atún al natural','Proteína vegetal en polvo (1 cacito ≈ 30 g)'].filter(R.ok);
  let removed=0;
- meals.forEach((m,i)=>{const before=m.items.length;m.items=m.items.filter(it=>R.ok(it.name));removed+=before-m.items.length;
-  if(tot(m.items).p<8&&subs.length){const s=subs[i%subs.length];m.items.push(foodItem(s,/Huevo/.test(s)?120:/polvo/.test(s)?30:150))}
+ meals.forEach((m,i)=>{const gone=m.items.filter(it=>!R.ok(it.name));m.items=m.items.filter(it=>R.ok(it.name));removed+=gone.length;
+  const lostP=gone.reduce((a,x)=>a+num(x.p),0);
+  if(subs.length&&(tot(m.items).p<8||lostP>=10)){const used=new Set(meals.flatMap(x=>x.items.map(y=>normTxt(y.name))));const s=subs.find(x=>!used.has(normTxt(x.replace(/\s*\(.*\)$/,''))))||subs[i%subs.length];const v=FOODS[s];
+   let g=lostP>=10?Math.round(lostP/(v[1]/100)/5)*5:(/Huevo/.test(s)?120:/polvo/.test(s)?30:150);g=Math.max(/polvo/.test(s)?20:60,Math.min(/polvo/.test(s)?40:/Huevo/.test(s)?180:280,g));if(/Huevo/.test(s))g=Math.round(g/60)*60;m.items.push(foodItem(s,g))}
   const hasCarb=m.items.some(x=>x.kcal&&x.c*4/x.kcal>=.5);
   if(!hasCarb){const opts=(/desayuno|merienda/i.test(m.meal)?['Avena','Pan integral','Plátano (1 ud ≈ 120 g)','Manzana (1 ud ≈ 180 g)']:['Arroz blanco cocido','Patata cocida','Pasta cocida','Boniato asado','Pan integral']).filter(R.ok);if(opts.length)m.items.push(foodItem(opts[0],/Avena/.test(opts[0])?60:/Pan/.test(opts[0])?60:/Plátano|Manzana/.test(opts[0])?150:200))}
   const hasFat=m.items.some(x=>x.kcal&&x.f*9/x.kcal>=.6);
   if(!hasFat&&/comida|cena/i.test(m.meal)){const f=['Aceite de oliva (1 cda ≈ 10 g)','Aguacate','Almendras'].filter(R.ok)[0];if(f)m.items.push(foodItem(f,/Aceite/.test(f)?10:/Aguacate/.test(f)?60:20))}});
  for(let i=meals.length-1;i>=0;i--)if(!meals[i].items.length)meals.splice(i,1);
  return removed;
+}
+function expertWeek(req){const days=WDAYS.map(d=>({day:d,meals:expertDiet(req).meals}));const n=expertDiet(req).notes.replace('Puedes generar otro para variar.','Un menú distinto para cada día de la semana.');return{notes:n,days}}
+async function aiDietWeek(req,onStep){
+ const t=targets(),R=dietRules(req),prefs=[P().diet,P().dislike&&'no quiere: '+P().dislike,req].filter(Boolean).join('; ')||'ninguna';
+ const out=[];let notes='';
+ const finish=meals=>{enforceDiet(meals,R);balanceDiet(meals,t);return meals};
+ if(!S.ai.local){
+  for(const batch of [WDAYS.slice(0,4),WDAYS.slice(4)]){
+   onStep&&onStep(`Diseñando ${batch[0].toLowerCase()} a ${batch[batch.length-1].toLowerCase()}`);
+   const avoid=out.map(d=>d.meals.map(m=>m.items[0]&&m.items[0].name).filter(Boolean).join(', ')).join('; ');
+   let v=null;
+   for(let tryN=0;tryN<2;tryN++){
+    v=await S.ai.json(`${SYSX()}\n\n${profileBrief()}\nObjetivo diario: ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias: ${prefs}. ${R.dl.length?'PROHIBIDO incluir: '+R.dl.join(', ')+'.':''}\n\nDiseña los menús de ${batch.join(', ')} con comida española sencilla. Cada día debe ser DISTINTO de los demás${avoid?' y de estos platos ya usados: '+avoid:''}, y cada día debe sumar unas ${t.kcal} kcal y ${t.p} g de proteína. Devuelve SOLO JSON: {"notes":"1 frase sobre la idea de la semana","days":[{"day":"${batch[0]}","meals":[{"meal":"Desayuno","items":[{"name":"alimento","g":gramos,"kcal":n,"p":n,"c":n,"f":n}]}]}]}. Un objeto por día (${batch.length} días), con Desayuno, Comida, Merienda y Cena. Valores nutricionales realistas.`,{modelTier:'default'});
+    const ds=v&&Array.isArray(v.days)?v.days:[];
+    if(ds.length>=batch.length-1)break;
+   }
+   const ds=(v&&Array.isArray(v.days)?v.days:[]);
+   batch.forEach((name,k)=>{const d=ds.find(x=>normTxt(x.day)===normTxt(name))||ds[k];if(!d)return;const meals=normMeals((d.meals||[]).map(m=>({meal:m.meal,items:(m.items||[]).filter(x=>num(x.kcal)>0&&num(x.g)>0)})));if(meals.length>=3)out.push({day:name,meals:finish(meals)})});
+   if(!notes&&v&&v.notes)notes=String(v.notes).slice(0,250);
+  }
+ }else{
+  const foods=Object.keys(FOODS).filter(R.ok);
+  const sch={type:'object',properties:{meals:{type:'array',minItems:4,maxItems:4,items:{type:'object',properties:{meal:{type:'string',enum:['Desayuno','Comida','Merienda','Cena']},items:{type:'array',minItems:2,maxItems:5,items:{type:'object',properties:{food:{type:'string',enum:foods},g:{type:'integer',minimum:5,maximum:400}},required:['food','g']}}},required:['meal','items']}}},required:['meals']};
+  for(const name of WDAYS){
+   onStep&&onStep(`Preparando el menú del ${name.toLowerCase()}`);
+   const avoid=out.slice(-3).flatMap(d=>d.meals.map(m=>m.items[0]&&m.items[0].name)).filter(Boolean);
+   const v=await S.ai.json(`${SYS_LOCAL}\n\nObjetivo diario: ${t.kcal} kcal, ${t.p} g de proteína, ${t.c} g de hidratos y ${t.f} g de grasa. Preferencias y alergias: ${prefs}.\n\nDiseña el menú del ${name}: Desayuno, Comida, Merienda y Cena, con alimentos de la lista en combinaciones típicas españolas. Cada comida con una fuente de proteína. ${avoid.length?'Para variar, evita repetir como plato principal: '+avoid.join(', ')+'.':''} Indica los gramos. Responde en JSON.`,{schema:sch});
+   const meals=(v&&v.meals||[]).map(m=>{const seen=new Set();return{meal:m.meal,items:(m.items||[]).filter(x=>x&&FOODS[x.food]&&R.ok(x.food)&&!seen.has(x.food)&&seen.add(x.food)).map(x=>foodItem(x.food,Math.max(5,Math.min(400,parseInt(x.g)||50))))}}).filter(m=>m.items.length);
+   if(meals.length>=3)out.push({day:name,meals:finish(meals)});
+  }
+ }
+ if(out.length<5)throw{code:'empty'};
+ return{notes:(notes?notes+' ':'Menú semanal elegido por la IA. ')+`Cada día ajustado a ${nf(t.kcal)} kcal y ${t.p} g de proteína.`+(R.dl.length?' Sin: '+R.dl.join(', ')+'.':''),days:out};
 }
 async function aiDiet(req,onStep){
  const t=targets(),R=dietRules(req),prefs=[P().diet,P().dislike&&'no quiere: '+P().dislike,req].filter(Boolean).join('; ')||'ninguna';
@@ -1271,7 +1346,7 @@ async function fullPlan(){
  try{
   const tr=useAi?await aiTraining('',st=>step('Rutina · '+st)):expertTraining('');
   step('Dieta · leyendo tus objetivos');
-  const diet=useAi?await aiDiet('',st=>step('Dieta · '+st)):expertDiet('');
+  const diet=useAi?await aiDietWeek('',st=>step('Dieta · '+st)):expertWeek('');
   step('Escribiendo tus recomendaciones');
   let adv='';
   if(useAi){try{const r=await S.ai(`${SYSX()}\n\n${S.ai.local?profileBrief()+' Objetivos: '+targets().kcal+' kcal, '+targets().p+' g de proteína.':CTX()}\n\nAcabo de crear su rutina (${tr.routines.map(r=>r.name).join(', ')}) y su dieta. Escribe sus recomendaciones clave en 5-7 viñetas cortas que empiecen con **un título en negrita:**, con cifras concretas de SUS datos: calorías y proteína, agua, progresión del entreno, ritmo de cambio de peso esperado y cómo ajustar, pasos o cardio, descanso y seguimiento. Sin introducción ni despedida.`,{modelTier:'default',cache:false});adv=r.text||''}catch(e){}}
@@ -1363,7 +1438,9 @@ const A={
  'w-plus':async()=>{const d=JSON.parse(JSON.stringify(DAY(S.dday)));d.water=(d.water||0)+250;await put(d);render()},
  'w-minus':async()=>{const d=JSON.parse(JSON.stringify(DAY(S.dday)));d.water=Math.max(0,(d.water||0)-250);await put(d);render()},
  'plan-gen':()=>{S.planErr='';planGen('ai')},
- 'plan-add':async b=>{const m=PLAN().meals[b.dataset.i];const meal=MEALS.includes(m.meal)?m.meal:'Snacks';await addItems(TODAY(),m.items.map(x=>({...nItem(x),meal})));toast(m.meal+' añadido al diario de hoy')},
+ pday:b=>{S.planDay=+b.dataset.i;render()},
+ 'plan-add-all':async()=>{const pl=PLAN(),d=planDays(pl)[planDayIdx(pl)];const items=d.meals.flatMap(m=>{const meal=MEALS.includes(m.meal)?m.meal:'Snacks';return m.items.map(x=>({...nItem(x),meal}))});await addItems(TODAY(),items);toast('Menú del '+d.day.toLowerCase()+' añadido a tu diario de hoy')},
+ 'plan-add':async b=>{const pl=PLAN(),m=planDays(pl)[planDayIdx(pl)].meals[b.dataset.i];const meal=MEALS.includes(m.meal)?m.meal:'Snacks';await addItems(TODAY(),m.items.map(x=>({...nItem(x),meal})));toast(m.meal+' añadido al diario de hoy')},
  'plan-del':async()=>{if(await ask('¿Borrar el plan de dieta?','Borrar')){await del('plan');render()}},
  'ov-save':async()=>{const p={...P(),kind:'profile',id:'profile',override:{}};document.querySelectorAll('[data-ov]').forEach(el=>{if(num(el.value)>0)p.override[el.dataset.ov]=num(el.value)});await put(p);render();toast('Objetivos guardados')},
  'ov-reset':async()=>{const p={...P(),kind:'profile',id:'profile',override:{}};await put(p);render();toast('Usando el cálculo automático')},
