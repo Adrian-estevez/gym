@@ -119,9 +119,90 @@ Deno.serve(async (req) => {
   const ownerAnthropic = Deno.env.get('ANTHROPIC_API_KEY') || '';
   const ownerGemini = Deno.env.get('GEMINI_API_KEY') || '';
   const allowed = (Deno.env.get('AI_ALLOWED_EMAILS') || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
-  const limit = Math.max(1, Number(Deno.env.get('AI_DAILY_LIMIT')) || 30);
+  const admins = (Deno.env.get('ADMIN_EMAILS') || allowed.filter((x) => x !== '*')[0] || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  const envLimit = Math.max(1, Number(Deno.env.get('AI_DAILY_LIMIT')) || 30);
   const email = (user.email || '').toLowerCase();
-  const shared = (allowed.includes('*') || (email !== '' && allowed.includes(email))) && !!(ownerAnthropic || ownerGemini);
+  const isAdmin = email !== '' && admins.includes(email);
+  const hasOwnerKey = !!(ownerAnthropic || ownerGemini);
+
+  // Ajustes del panel de administración (tabla app_settings) y permiso de cada usuario (tabla ai_access)
+  let settings: any = { default_access: 'list', default_limit: envLimit };
+  try { const s = (await rest('app_settings?select=value&key=eq.ai&limit=1'))?.[0]?.value; if (s) settings = { ...settings, ...s }; } catch { /* tablas aún no creadas */ }
+  let accessRow: any = null;
+  try { accessRow = (await rest(`ai_access?select=allowed,daily_limit&user_id=eq.${user.id}&limit=1`))?.[0] || null; } catch { accessRow = null; }
+  const defaultAllowed = settings.default_access === 'all' ? true : settings.default_access === 'none' ? false : (allowed.includes('*') || (email !== '' && allowed.includes(email)));
+  const allowedNow = isAdmin || (accessRow ? !!accessRow.allowed : defaultAllowed);
+  const limit = Math.max(1, Number(accessRow?.daily_limit) || Number(settings.default_limit) || envLimit);
+  const shared = allowedNow && hasOwnerKey;
+
+  // ---------- Acciones del administrador ----------
+  if (typeof b?.action === 'string' && b.action.startsWith('admin_')) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!isAdmin) return j({ error: 'Solo el administrador puede hacer esto.' }, 403);
+    try {
+      if (b.action === 'admin_list') {
+        const users: any[] = [];
+        for (let page = 1; page <= 20; page++) {
+          const r = await fetch(`${SB_URL}/auth/v1/admin/users?page=${page}&per_page=200`, { headers: srvHeaders });
+          if (!r.ok) throw new Error('No se pudo leer la lista de usuarios');
+          const d = await r.json();
+          const list = d.users || [];
+          users.push(...list);
+          if (list.length < 200) break;
+        }
+        const since = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+        const [rows, usage, keys] = await Promise.all([
+          rest('ai_access?select=user_id,allowed,daily_limit,updated_at').catch(() => []),
+          rest(`ai_usage?select=user_id,day,count&day=gte.${since}`).catch(() => []),
+          rest('user_ai_keys?select=user_id,provider').catch(() => []),
+        ]);
+        const out = users.map((u: any) => {
+          const em = (u.email || '').toLowerCase();
+          const row = (rows || []).find((x: any) => x.user_id === u.id) || null;
+          const adm = admins.includes(em);
+          const def = settings.default_access === 'all' ? true : settings.default_access === 'none' ? false : (allowed.includes('*') || allowed.includes(em));
+          const us = (usage || []).filter((x: any) => x.user_id === u.id);
+          return {
+            id: u.id, email: u.email || '', name: u.user_metadata?.name || '', created_at: u.created_at, last_sign_in_at: u.last_sign_in_at || null,
+            confirmed: !!(u.email_confirmed_at || u.confirmed_at), admin: adm,
+            mode: row ? (row.allowed ? 'allow' : 'block') : 'default', allowed: adm || (row ? !!row.allowed : def),
+            limit: Number(row?.daily_limit) || null,
+            used_today: us.filter((x: any) => x.day === today).reduce((a: number, x: any) => a + (x.count || 0), 0),
+            used_7d: us.reduce((a: number, x: any) => a + (x.count || 0), 0),
+            own_key: (keys || []).some((k: any) => k.user_id === u.id),
+          };
+        });
+        return j({ users: out, settings: { default_access: settings.default_access, default_limit: Number(settings.default_limit) || envLimit }, has_owner_key: hasOwnerKey });
+      }
+      if (b.action === 'admin_set') {
+        const uid = String(b.user_id || '');
+        if (!/^[0-9a-f-]{36}$/i.test(uid)) return j({ error: 'Usuario no válido' }, 400);
+        if (b.mode === 'default') {
+          await rest(`ai_access?user_id=eq.${uid}`, { method: 'DELETE' });
+        } else {
+          const lim = b.daily_limit == null || b.daily_limit === '' ? null : Math.max(1, Math.min(1000, Math.round(Number(b.daily_limit)) || 1));
+          await rest('ai_access', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: uid, allowed: b.mode === 'allow', daily_limit: lim, updated_at: new Date().toISOString() }) });
+        }
+        return j({ ok: true });
+      }
+      if (b.action === 'admin_settings') {
+        const da = ['list', 'all', 'none'].includes(b.default_access) ? b.default_access : 'list';
+        const dl = Math.max(1, Math.min(1000, Math.round(Number(b.default_limit)) || envLimit));
+        await rest('app_settings', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: 'ai', value: { default_access: da, default_limit: dl }, updated_at: new Date().toISOString() }) });
+        return j({ ok: true });
+      }
+      if (b.action === 'admin_reset_usage') {
+        const uid = String(b.user_id || '');
+        if (!/^[0-9a-f-]{36}$/i.test(uid)) return j({ error: 'Usuario no válido' }, 400);
+        await rest(`ai_usage?user_id=eq.${uid}&day=eq.${today}`, { method: 'DELETE' });
+        return j({ ok: true });
+      }
+      return j({ error: 'Acción desconocida' }, 400);
+    } catch (e: any) {
+      const m = String(e?.message || e);
+      return j({ error: /ai_access|app_settings|relation|does not exist|PGRST/i.test(m) ? 'Faltan las tablas del panel. Ejecuta una vez node setup.mjs.' : m.slice(0, 200) }, 500);
+    }
+  }
 
   let own: any = null;
   try { own = (await rest(`user_ai_keys?select=provider,api_key&user_id=eq.${user.id}&limit=1`))?.[0] || null; } catch { own = null; }
@@ -132,11 +213,11 @@ Deno.serve(async (req) => {
     if (!own && shared) {
       try { used = (await rest(`ai_usage?select=count&user_id=eq.${user.id}&day=eq.${today}&limit=1`))?.[0]?.count || 0; } catch { used = 0; }
     }
-    return j({ access: own ? 'own' : shared ? 'shared' : 'none', provider: own?.provider || null, used, limit });
+    return j({ access: own ? 'own' : shared ? 'shared' : 'none', provider: own?.provider || null, used, limit, is_admin: isAdmin, blocked: !!accessRow && !accessRow.allowed });
   }
 
   if (!own && !shared) {
-    return j({ error: 'No tienes acceso a la IA de la app. Puedes añadir tu propia clave gratuita de Gemini en Perfil.', code: 'no_access' }, 403);
+    return j({ error: accessRow && !accessRow.allowed ? 'El administrador ha desactivado tu acceso a la IA de la app. Puedes usar tu propia clave gratuita de Gemini en Perfil.' : 'No tienes acceso a la IA de la app. Pídeselo al administrador o añade tu propia clave gratuita de Gemini en Perfil.', code: 'no_access' }, 403);
   }
 
   const system = String(b.system || '').slice(0, 20000);

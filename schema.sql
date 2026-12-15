@@ -66,3 +66,21 @@ create policy "keys_insert_own" on public.user_ai_keys for insert to authenticat
 create policy "keys_update_own" on public.user_ai_keys for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "keys_delete_own" on public.user_ai_keys for delete to authenticated using (auth.uid() = user_id);
 grant select, insert, update, delete on public.user_ai_keys to authenticated;
+
+-- ---------- Panel de administración ----------
+-- Permiso de IA de cada usuario (lo gestiona el administrador desde la web, a través de la función "ai").
+create table if not exists public.ai_access (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  allowed     boolean not null default true,
+  daily_limit int,
+  updated_at  timestamptz not null default now()
+);
+alter table public.ai_access enable row level security;    -- sin políticas: nadie desde el navegador
+
+-- Ajustes generales de la app (por ejemplo, qué IA tienen los usuarios nuevos).
+create table if not exists public.app_settings (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security; -- sin políticas: nadie desde el navegador

@@ -101,6 +101,16 @@ La app es para varias personas, pero tu clave de IA no la puede usar cualquiera:
 
 Todo se comprueba en el servidor (función `ai`), no en el navegador. Para cambiar la lista o el límite, ejecuta `node setup.mjs` y elige la opción 3 en el paso de IA. Las claves propias de los usuarios se guardan en la tabla `user_ai_keys` de tu proyecto.
 
+## Panel de administración
+
+El administrador (el email que indicas en `setup.mjs`) ve **Administración** en el menú de la app:
+
+- Lista de miembros con nombre, email, fecha de alta, último acceso y usos de IA (hoy y 7 días).
+- Por cada miembro: IA **por defecto**, **permitida** (con su propio límite diario) o **bloqueada**, y botón para reiniciar su uso de hoy.
+- Ajuste para **usuarios nuevos**: sin IA hasta que la actives, con IA y un límite por defecto, o solo los emails de la configuración inicial.
+
+Todo se guarda en las tablas `ai_access` y `app_settings` (sin acceso desde el navegador) a través de la función `ai`, que comprueba en el servidor que quien lo pide es el administrador. Los entrenos, la dieta y las fotos de cada miembro siguen siendo privados.
+
 ## Seguridad
 
 - La clave *anon* es pública por diseño. La protección real la ponen las políticas **RLS** de `schema.sql`: cada usuario solo puede leer y modificar sus propias filas.
